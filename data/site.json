@@ -37,8 +37,13 @@
     "rang": "Peak Immortel 1, avec un minimum d'expérience en compétition",
     "profils": [
       {
-        "titre": "Duelliste",
-        "texte": "Tu prends les premiers duels et crées l'espace à l'entrée des sites (Jett, Raze, Neon, Reyna, Phoenix, Yoru, Iso, Waylay…). Peak Immortel 1 minimum et un peu d'expérience en compétition.",
+        "titre": "Initiateur",
+        "texte": "Tu prépares les entrées et donnes l'info à l'équipe (Sova, Fade, Skye, Breach, KAY/O, Gekko, Tejo…). Peak Immortel 1 minimum et un peu d'expérience en compétition.",
+        "priorite": true
+      },
+      {
+        "titre": "Chargé(e) de communication · 2 places",
+        "texte": "Poste staff : tu fais vivre nos réseaux (X, TikTok, Twitch, Discord) avec des visuels, des clips et les annonces de matchs et de résultats. Créativité et régularité comptent plus que le rang.",
         "priorite": true
       }
     ],
