@@ -16,13 +16,119 @@
  "teams": [],
  "pending": [],
  "waitlist": 0,
- "groups": [],
+ "groups": [
+  {
+   "name": "A",
+   "rows": []
+  },
+  {
+   "name": "B",
+   "rows": []
+  },
+  {
+   "name": "C",
+   "rows": []
+  },
+  {
+   "name": "D",
+   "rows": []
+  },
+  {
+   "name": "E",
+   "rows": []
+  },
+  {
+   "name": "F",
+   "rows": []
+  },
+  {
+   "name": "G",
+   "rows": []
+  },
+  {
+   "name": "H",
+   "rows": []
+  }
+ ],
  "bracket": [],
  "matches": [],
  "adm": {
-  "groups": [],
+  "groups": [
+   {
+    "name": "A",
+    "teams": [
+     null,
+     null,
+     null,
+     null
+    ]
+   },
+   {
+    "name": "B",
+    "teams": [
+     null,
+     null,
+     null,
+     null
+    ]
+   },
+   {
+    "name": "C",
+    "teams": [
+     null,
+     null,
+     null,
+     null
+    ]
+   },
+   {
+    "name": "D",
+    "teams": [
+     null,
+     null,
+     null,
+     null
+    ]
+   },
+   {
+    "name": "E",
+    "teams": [
+     null,
+     null,
+     null,
+     null
+    ]
+   },
+   {
+    "name": "F",
+    "teams": [
+     null,
+     null,
+     null,
+     null
+    ]
+   },
+   {
+    "name": "G",
+    "teams": [
+     null,
+     null,
+     null,
+     null
+    ]
+   },
+   {
+    "name": "H",
+    "teams": [
+     null,
+     null,
+     null,
+     null
+    ]
+   }
+  ],
   "matches": [],
-  "rev": 0
+  "rev": 1796309625
  },
  "guild": "1577018013872292053",
  "stats": [],
@@ -40,5 +146,5 @@
   "1578056140942737559"
  ],
  "discord": "https://discord.gg/r9ARsWQ5x3",
- "updated": 1796308350
+ "updated": 1796309633
 }
