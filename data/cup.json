@@ -4,6 +4,7 @@
  "fee": 50,
  "slots": 32,
  "open": false,
+ "close": "dimanche 2 mai 2027 à 23h59",
  "prize": {
   "total": 1350,
   "split": [
@@ -17,5 +18,5 @@
  "groups": [],
  "bracket": [],
  "discord": "https://discord.gg/r9ARsWQ5x3",
- "updated": 1796292416
+ "updated": 1796292875
 }
