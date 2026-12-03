@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Women Diff Valorant Cup · 8-9 mai 2027</title>
 <meta name="description" content="Tournoi Valorant 5v5 open en ligne : 32 équipes, poules puis élimination directe, jusqu'à 1 350 € de cash prize. Les 8 et 9 mai 2027.">
-<meta property="og:title" content="Women Diff Valorant Cup">
-<meta property="og:description" content="Valorant 5v5 open · 32 équipes · jusqu'à 1 350 € · 8-9 mai 2027">
+
+<meta property="og:title" content="Women Diff Valorant Cup · 8-9 mai 2027">
+<meta property="og:description" content="Tournoi Valorant 5v5 open en ligne : 32 équipes, poules puis élimination directe, jusqu'à 1 350 € de cash prize. Les 8 et 9 mai 2027.">
 <meta property="og:image" content="https://womendiff.fr/images/og.jpg">
 <link rel="icon" href="/images/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,23 +15,23 @@
 <link rel="stylesheet" href="/cup/cup.css">
 </head>
 <body>
-<header class="top"><div class="wrap">
+<header class="top"><div class="wrap bar">
   <a class="brand" href="/"><img src="/images/logo.webp" alt=""><span><b>WOMEN <span>DIFF</span></b><small>Valorant Cup</small></span></a>
-  <nav class="nav" aria-label="Menu">
-    <a href="#equipes">Équipes</a><a href="#competition">Compétition</a><a href="#programme">Programme</a>
-    <a href="/#stats">Stats</a><a href="/reglement">Règlement</a><a href="/inscription">Inscription</a><a href="/equipe">Mon équipe</a><span id="auth"></span>
-  </nav>
+  <button class="burger" type="button" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+  <div class="menu" id="menu">
+    <nav class="nav" aria-label="Pages du tournoi"><a href="/" aria-current="page">Accueil</a><a href="/equipes">Équipes</a><a href="/competition">Compétition</a><a href="/programme">Programme</a><a href="/stats">Stats</a><a href="/reglement">Règlement</a></nav>
+    <div class="acts"><a class="btn btn-main btn-sm" href="/inscription">S'inscrire</a><span id="auth"></span></div>
+  </div>
 </div></header>
-
 <main>
 <section class="hero"><div class="wrap">
   <div>
     <p class="kick">8 – 9 mai 2027 · en ligne · 5v5 open</p>
     <h1>Women Diff<br><span class="grad">Valorant Cup</span></h1>
-    <p class="lead">32 équipes, un week-end, un cash prize. Poules en BO1 le samedi, élimination directe en BO3 jusqu'à la finale du dimanche soir.</p>
+    <p class="lead">32 équipes, un week-end, un cash prize. Poules en BO1 le samedi, élimination directe en BO3 jusqu'à la finale du dimanche soir, en direct sur Twitch.</p>
     <div class="cta">
       <a class="btn btn-main" href="/inscription">Inscrire mon équipe</a>
-      <a class="btn btn-ghost" href="/equipe">Accéder à mon équipe</a>
+      <a class="btn btn-ghost" href="/programme">Voir le programme</a>
     </div>
     <p class="live" style="margin-top:22px"><span class="dot"></span><span id="upd">En direct</span></p>
   </div>
@@ -42,48 +43,53 @@
     <div class="stat"><p class="k">Coup d'envoi</p><p class="v" id="cd">–</p><p class="s">Samedi 8 mai, check-in 10h30</p></div>
     <div class="stat"><p class="k">Équipes</p><p class="v" id="n-teams">– / 32</p><p class="s" id="wait">50 € par équipe</p></div>
     <div class="stat"><p class="k">Cash prize</p><p class="v" id="n-prize">1 350 €</p><p class="s" id="n-split">1er 700 € · 2e 400 € · 3e 250 €</p></div>
-    <div class="stat"><p class="k">Inscriptions</p><p class="v" style="font-size:22px" id="n-state">–</p><p class="s">Sur le Discord du tournoi</p></div>
+    <div class="stat"><p class="k">Inscriptions</p><p class="v" style="font-size:22px" id="n-state">–</p><p class="s">Clôture le 2 mai à 23h59</p></div>
   </div>
 </div>
 
 <section class="block" id="mvp-top" hidden style="padding-bottom:0"><div class="wrap" id="mvp-top-in"></div></section>
 
-<section class="block" id="equipes"><div class="wrap">
-  <div class="head"><div><h2>Équipes inscrites</h2><p>Inscription validée après paiement. Les 32 premières ont un slot.</p></div></div>
-  <div class="teams" id="teams"></div>
+<section class="block"><div class="wrap">
+  <div class="head"><div><h2>Participer en 3 étapes</h2><p>Tout se passe sur ce site et sur le Discord du tournoi.</p></div></div>
+  <div class="steps">
+    <div class="card step"><span class="num">1</span><h3>Inscris ton équipe</h3><p class="muted">Le capitaine se connecte avec Discord et renseigne le nom, le tag et les Riot ID des 5 titulaires (plus un remplaçant).</p><a href="/inscription">Formulaire d'inscription →</a></div>
+    <div class="card step"><span class="num">2</span><h3>Valide ta place</h3><p class="muted">50 € par équipe. Les 32 premières équipes payées ont un slot, les suivantes passent en liste d'attente.</p><a href="/reglement">Lire le règlement →</a></div>
+    <div class="card step"><span class="num">3</span><h3>Joue le 8 mai</h3><p class="muted">Check-in à 10h30. Ton équipe a son vocal, ses salons et sa page avec ses matchs, l'adversaire et le veto des maps.</p><a href="/equipe">Mon espace équipe →</a></div>
+  </div>
 </div></section>
 
-<section class="block" id="competition" style="padding-top:0"><div class="wrap">
-  <div class="head"><div><h2>Compétition</h2><p>Classements et résultats mis à jour en direct par les arbitres.</p></div>
-    <div class="tabs" role="tablist">
-      <button role="tab" data-tab="groups" aria-selected="true">Poules</button>
-      <button role="tab" data-tab="bracket" aria-selected="false">Bracket</button>
-      <button role="tab" data-tab="stats" aria-selected="false" id="stats">Stats joueurs</button>
-    </div>
+<section class="block" style="padding-top:0"><div class="wrap">
+  <div class="head"><div><h2>Le format</h2><p>Deux jours, 63 matchs, une finale en direct.</p></div><a class="btn btn-ghost btn-sm" href="/competition">Poules et bracket</a></div>
+  <div class="steps">
+    <div class="card fmt"><p class="kick">Samedi</p><h3>Phase de poules</h3><p class="muted">8 poules de 4 en BO1. Chaque équipe joue 3 matchs, les 2 premières se qualifient.</p></div>
+    <div class="card fmt"><p class="kick">Samedi soir et dimanche</p><h3>Phase finale</h3><p class="muted">16 équipes en élimination directe, tous les matchs en BO3, match pour la 3e place.</p></div>
+    <div class="card fmt"><p class="kick">Avant chaque match</p><h3>Veto en ligne</h3><p class="muted">Les capitaines bannissent et choisissent les maps en direct sur le site, en quelques minutes.</p></div>
   </div>
-  <div data-panel="groups"><div class="groups" id="groups"></div></div>
-  <div data-panel="bracket" hidden><div class="bracket" id="bracket"></div></div>
-  <div data-panel="stats" hidden><div id="mvp"></div><div id="lb"></div>
-    <p class="muted" style="font-size:14px;margin-top:12px">Stats lues sur les captures du tableau des scores et validées par les arbitres. Note MVP : ACS moyen + bonus K/D et KDA, majorée selon le parcours de l'équipe. 4 maps minimum pour être éligible.</p></div>
 </div></section>
 
-<section class="block" id="programme" style="padding-top:0"><div class="wrap">
-  <div class="head"><div><h2>Programme</h2><p>Toutes les équipes jouent depuis leur Vocal GAME sur le Discord.</p></div></div>
-  <div class="timeline">
-    <div class="slot"><b>Samedi 8 mai</b><span class="tw">10h30 – 11h30</span><span>Check-in des capitaines</span></div>
-    <div class="slot"><b>Samedi 8 mai</b><span class="tw">12h – 17h</span><span>Phase de poules · 8 poules de 4 en BO1, 2 qualifiées par poule</span></div>
-    <div class="slot"><b>Samedi 8 mai</b><span class="tw">18h</span><span>Huitièmes de finale · BO3</span></div>
-    <div class="slot"><b>Dimanche 9 mai</b><span class="tw">13h</span><span>Quarts de finale · BO3</span></div>
-    <div class="slot"><b>Dimanche 9 mai</b><span class="tw">16h</span><span>Demi-finales · BO3</span></div>
-    <div class="slot"><b>Dimanche 9 mai</b><span class="tw">19h30</span><span>Grande finale · BO3, en direct sur twitch.tv/womendiff</span></div>
-  </div>
+<section class="block" style="padding-top:0"><div class="wrap">
+  <div class="head"><div><h2>À l'affiche</h2><p>Prochains matchs et derniers résultats.</p></div><a class="btn btn-ghost btn-sm" href="/programme">Tout le programme</a></div>
+  <div id="upnext"></div>
+</div></section>
+
+<section class="block" style="padding-top:0"><div class="wrap">
+  <div class="head"><div><h2>Équipes inscrites</h2><p id="teams-sub">Inscription validée après paiement.</p></div><a class="btn btn-ghost btn-sm" href="/equipes">Toutes les équipes</a></div>
+  <div class="teams" id="teams" data-limit="8"></div>
+</div></section>
+
+<section class="block" style="padding-top:0"><div class="wrap">
+  <div class="band"><div><h2>Rejoins le Discord du tournoi</h2><p class="muted" style="margin:6px 0 0">Annonces, recherche d'équipe (LFT / LFP), questions aux admins et vocaux des équipes le jour J.</p></div>
+  <a class="btn btn-discord" data-discord href="https://discord.gg/">Rejoindre le Discord</a></div>
 </div></section>
 </main>
-
-<footer><div class="wrap">
-  <span>Organisé par l'association Women Diff · <a href="https://womendiff.fr">womendiff.fr</a></span>
-  <span>Tournoi communautaire, non affilié à Riot Games ni sponsorisé par Riot Games.</span>
-</div></footer>
+<footer><div class="wrap foot">
+  <div><a class="brand" href="/"><img src="/images/logo.webp" alt=""><span><b>WOMEN <span>DIFF</span></b><small>Valorant Cup</small></span></a>
+    <p class="muted" style="margin:12px 0 0;max-width:420px">Tournoi Valorant 5v5 open organisé par l'association Women Diff, les 8 et 9 mai 2027, en ligne.</p></div>
+  <nav class="flinks" aria-label="Liens"><b>Tournoi</b><a href="/equipes">Équipes</a><a href="/competition">Compétition</a><a href="/programme">Programme</a><a href="/stats">Stats</a></nav>
+  <nav class="flinks" aria-label="Infos"><b>Infos</b><a href="/reglement">Règlement</a><a href="/cup/reglement.pdf">Règlement (PDF)</a><a href="/inscription">Inscription</a><a href="/equipe">Mon équipe</a></nav>
+  <nav class="flinks" aria-label="Réseaux"><b>Women Diff</b><a data-discord href="https://discord.gg/">Discord du tournoi</a><a href="https://www.twitch.tv/womendiff">Twitch</a><a href="https://womendiff.fr">womendiff.fr</a></nav>
+</div>
+<div class="wrap legal">Tournoi communautaire, non affilié à Riot Games, Inc. ni sponsorisé par Riot Games, Inc. ou VALORANT Esports.</div></footer>
 <script src="/cup/cup.js"></script>
 </body>
 </html>
