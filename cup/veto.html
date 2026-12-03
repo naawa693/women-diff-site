@@ -55,7 +55,8 @@
     S.steps.forEach(function (x) { if (x.type !== 'side') st[x.map] = x; });
     var status;
     if (S.done) status = '<span class="pill ok">Veto terminé</span>';
-    else if (!S.started && S.openAt && nowS() < S.openAt) status = '🔒 Le veto ouvre à <b style="color:#fff">' + hm(S.openAt) + '</b>, 10 minutes avant le match · dans <span style="color:var(--gold);font-weight:700">' + mmss(S.openAt - nowS()) + '</span>. Reviens sur cette page à ce moment-là.';
+    else if (!S.started && S.closed) status = '🔒 Le veto ouvre dès que le résultat du match précédent est enregistré' + (S.waitingFor ? ' (en attente : <b style="color:#fff">' + esc(S.waitingFor) + '</b>)' : '') + '. Reste sur cette page, elle se met à jour toute seule.';
+    else if (!S.started && S.openAt && nowS() < S.openAt) status = '🔒 Le veto ouvre à <b style="color:#fff">' + hm(S.openAt) + '</b> · dans <span style="color:var(--gold);font-weight:700">' + mmss(S.openAt - nowS()) + '</span>. Reviens sur cette page à ce moment-là.';
     else if (!S.started) status = (S.autoAt ? 'Départ automatique à <b style="color:#fff">' + hm(S.autoAt) + '</b> (dans ' + mmss(S.autoAt - nowS()) + ') · ' : '') + 'Capitaines prêts : ' + ['A', 'B'].map(function (t) { return esc(tname(t)) + (S.ready[t] ? ' ✅' : ' ⏳'); }).join(' · ');
     else status = '<b style="color:#fff">' + esc(tname(step.team)) + '</b> ' + TYPE[step.type] + (step.type === 'side' ? ' sur <b style="color:#fff">' + esc(S.sideMap) + '</b>' : '') +
       ' · <span style="color:var(--gold);font-weight:700">' + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0') + '</span>' + (mine ? ' · <b style="color:var(--gold)">à toi de jouer</b>' : '');
@@ -70,7 +71,7 @@
     var res = S.done ? '<div class="card" style="margin-top:22px"><h2 style="font-size:22px;margin-bottom:12px">Maps du match</h2><ul class="roster">' + S.result.map(function (r, i) {
       return '<li><span><b style="color:#fff">Map ' + (i + 1) + ' · ' + esc(r.map) + '</b> <small class="muted">' + (r.by === 'decider' ? 'décisive' : r.by === 'last' ? 'map restante' : 'choix de ' + esc(tname(r.by))) + '</small></span><span>' + esc(tname(r.atk)) + ' commence en attaque</span></li>';
     }).join('') + '</ul></div>' : '';
-    var ready = !S.started && (!S.openAt || nowS() >= S.openAt) && (S.you === 'A' || S.you === 'B') && !S.ready[S.you] ? '<button class="btn btn-main" id="rdy">Je suis prêt</button>' : '';
+    var ready = !S.started && !S.closed && (!S.openAt || nowS() >= S.openAt) && (S.you === 'A' || S.you === 'B') && !S.ready[S.you] ? '<button class="btn btn-main" id="rdy">Je suis prêt</button>' : '';
     var staff = S.you === 'staff' ? '<div class="cta" style="margin-top:16px">' + (!S.started ? '<button class="btn btn-ghost" id="force">Lancer le veto (staff)</button>' : '') + '<button class="btn btn-ghost" id="reset">Recommencer le veto (staff)</button></div>' : '';
     box.innerHTML =
       '<p class="kick">Veto des maps · ' + esc(S.match.round) + ' · ' + esc(S.match.format) + '</p>' +
