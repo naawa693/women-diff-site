@@ -24,15 +24,28 @@
     }
   }
 
-  function adminLink() {     // lien « Admin » dans le menu pour le staff du tournoi
+  function adminLink(force) {     // lien « Admin » dans le menu pour le staff du tournoi
     var me = window.CUP.me, c = window.CUP.data, box = $('auth');
-    if (!me || !me.logged || !c || !box || document.getElementById('nav-admin')) return;
-    if (!(c.staff || []).some(function (r) { return (me.roles || []).indexOf(r) >= 0; })) return;
-    var a = document.createElement('a');
+    if (!box) return;
+    var isStaff = force !== undefined ? force : !!(me && me.logged && c && (c.staff || []).some(function (r) { return (me.roles || []).indexOf(r) >= 0; }));
+    if (force === undefined && !(me && c)) return;
+    var a = document.getElementById('nav-admin');
+    if (!isStaff) { if (a) a.remove(); return; }
+    if (a) return;
+    a = document.createElement('a');
     a.id = 'nav-admin'; a.href = '/admin'; a.textContent = 'Admin'; a.className = 'nav-admin';
     if (location.pathname === '/admin') a.setAttribute('aria-current', 'page');
     box.parentNode.insertBefore(a, box);
   }
+  // le bandeau s'affiche tout de suite comme à la page précédente (connexion et rôle gardés en mémoire)
+  function remember() {
+    try {
+      var me = window.CUP.me, c = window.CUP.data;
+      localStorage.setItem('wdcup_nav', JSON.stringify({ me: me && me.logged ? { logged: true, name: me.name, avatar: me.avatar } : { logged: false },
+        staff: !!document.getElementById('nav-admin') || !!(me && c && (c.staff || []).some(function (r) { return (me.roles || []).indexOf(r) >= 0; })) }));
+    } catch (e) {}
+  }
+  try { var NAV0 = JSON.parse(localStorage.getItem('wdcup_nav') || 'null'); if (NAV0) { header(NAV0.me); adminLink(NAV0.staff); } } catch (e) {}
 
   function team(t, i) {
     return '<div class="team"><span class="badge">' + esc(t.tag) + '</span><div><b>' + esc(t.name) + '</b><small>#' + (i + 1) +
@@ -113,7 +126,7 @@
       '</tbody></table></div>' : '<div class="empty">Les stats apparaissent dès les premiers matchs validés.</div>';
     if (c.discord) document.querySelectorAll('[data-discord]').forEach(function (a) { a.href = c.discord; });
     if ($('upd') && c.updated) $('upd').textContent = 'En direct · mis à jour à ' + new Date(c.updated * 1000).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-    adminLink();
+    adminLink(); remember();
     document.dispatchEvent(new CustomEvent('cup:data'));
   }
 
@@ -137,6 +150,6 @@
   countdown(); setInterval(countdown, 30000);
   fetch('/api/cup/me', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : { logged: false }; })
     .catch(function () { return { logged: false }; })
-    .then(function (me) { window.CUP.me = me; header(me); adminLink(); document.dispatchEvent(new CustomEvent('cup:me')); });
+    .then(function (me) { window.CUP.me = me; header(me); adminLink(); remember(); document.dispatchEvent(new CustomEvent('cup:me')); });
   load(); setInterval(load, 30000);
 })();

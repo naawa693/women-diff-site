@@ -243,3 +243,7 @@ header.top{view-transition-name:cup-header}
 @keyframes cup-in{from{opacity:0;transform:translateY(12px)}}
 @supports not (view-transition-name:none){main,.phead,footer{animation:cup-in .34s cubic-bezier(.2,.7,.2,1) both}}
 @media (prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root),main,.phead,footer{animation:none!important}}
+/* bandeau stable : la zone compte a une largeur fixe, le menu ne bouge plus quand elle se remplit */
+@media (min-width:1061px){.acts{min-width:340px;justify-content:flex-end}.top .nav{justify-content:center}}
+::view-transition-old(cup-header){display:none}
+::view-transition-new(cup-header){animation:none}
