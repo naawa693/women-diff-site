@@ -5,7 +5,7 @@
 import { readSession } from '../cup/lib/session.js';
 const MAIN = 'womendiff.fr';
 const CUP = 'tournois.womendiff.fr';
-const CUP_PAGES = { '/': '/cup/', '/equipe': '/cup/equipe', '/reglement': '/cup/reglement', '/inscription': '/cup/inscription' };
+const CUP_PAGES = { '/': '/cup/', '/equipe': '/cup/equipe', '/reglement': '/cup/reglement', '/inscription': '/cup/inscription', '/veto': '/cup/veto' };
 
 async function isStaff(request, env) {
   const s = await readSession(request, env.SESSION_SECRET);

@@ -39,6 +39,7 @@
 <script>
 (function () {
   var C = window.CUP, esc = C.esc, view = document.getElementById('view');
+  var ALL_MAPS = ['Abyss', 'Ascent', 'Bind', 'Breeze', 'Corrode', 'Fracture', 'Haven', 'Icebox', 'Lotus', 'Pearl', 'Split', 'Sunset'];
   var ST = ['Huitièmes', 'Quarts', 'Demies', 'Petite finale', 'Finale'];
   var NEXT_TIME = { 'Huitièmes': '2027-05-08T18:00', 'Quarts': '2027-05-09T13:00', 'Demies': '2027-05-09T16:00', 'Petite finale': '2027-05-09T18:00', 'Finale': '2027-05-09T19:30' };
   var S = null, teams = [], started = false, dirty = false, tab = 'group';
@@ -78,17 +79,22 @@
         '<td>' + sel(m.b, 'class="in" data-m="' + i + '" data-k="b"') + '</td>' +
         '<td><input class="in" type="datetime-local" data-m="' + i + '" data-k="time" value="' + (m.time || '') + '"></td>' +
         '<td><select class="in" data-m="' + i + '" data-k="format"><option' + (m.format === 'BO1' ? ' selected' : '') + '>BO1</option><option' + (m.format === 'BO3' ? ' selected' : '') + '>BO3</option></select></td>' +
+        '<td>' + (m.veto ? '<a href="/veto?m=' + encodeURIComponent(m.id) + '" target="_blank">' + esc(m.veto.join(', ')) + '</a>' : (m.a && m.b ? '<a href="/veto?m=' + encodeURIComponent(m.id) + '" target="_blank">Ouvrir</a>' : '—')) + '</td>' +
         '<td><button class="x" type="button" data-del="' + i + '" aria-label="Supprimer ce match">✕</button></td></tr>';
     }).join('');
-    view.innerHTML =
+    var poolHtml = '<section style="margin-bottom:40px"><div class="head"><div><h2>Pool de maps</h2><p>Les maps du veto (7 maps pour les BO3). Sélection : <b style="color:#fff">' + S.pool.length + '</b></p></div></div>' +
+      '<div class="tabs">' + ALL_MAPS.concat(S.pool.filter(function (m) { return ALL_MAPS.indexOf(m) < 0; })).map(function (m) {
+        return '<button type="button" data-pool="' + esc(m) + '" aria-selected="' + (S.pool.indexOf(m) >= 0) + '">' + esc(m) + '</button>'; }).join('') +
+      '<button type="button" id="addMap">+ Autre map</button></div></section>';
+    view.innerHTML = poolHtml +
       '<section style="margin-bottom:40px"><div class="head"><div><h2>Poules</h2><p>Les équipes inscrites (paiement reçu) se placent dans les poules.</p></div>' +
       '<div class="tabs"><button type="button" id="draw">Tirage au sort</button><button type="button" id="genG">Générer les matchs de poules</button></div></div>' +
       '<div class="groups">' + gHtml + '</div></section>' +
       '<section><div class="head"><div><h2>Matchs</h2><p>Score en rounds pour un BO1, en maps gagnées pour un BO3. Laisser vide tant que le match n\'est pas joué.</p></div>' +
       '<div class="tabs"><button type="button" data-tab="group" aria-selected="' + (tab === 'group') + '">Poules</button><button type="button" data-tab="bracket" aria-selected="' + (tab === 'bracket') + '">Phase finale</button></div></div>' +
       (tab === 'bracket' ? '<div class="cta" style="margin-bottom:14px"><button class="btn btn-ghost" type="button" id="genB">Générer les huitièmes depuis les poules</button><button class="btn btn-ghost" type="button" id="genN">Générer le tour suivant</button><button class="btn btn-ghost" type="button" id="addB">+ Ajouter un match</button></div>' : '') +
-      '<div class="tbl"><table class="std adm"><thead><tr><th>Étape</th><th>Équipe A</th><th>Score</th><th>Équipe B</th><th>Date et heure</th><th>Format</th><th></th></tr></thead><tbody>' +
-      (mHtml || '<tr><td colspan="7" class="muted" style="padding:24px">Aucun match pour l\'instant.</td></tr>') + '</tbody></table></div></section>';
+      '<div class="tbl"><table class="std adm"><thead><tr><th>Étape</th><th>Équipe A</th><th>Score</th><th>Équipe B</th><th>Date et heure</th><th>Format</th><th>Veto</th><th></th></tr></thead><tbody>' +
+      (mHtml || '<tr><td colspan="8" class="muted" style="padding:24px">Aucun match pour l\'instant.</td></tr>') + '</tbody></table></div></section>';
     bind();
   }
   function bind() {
@@ -102,6 +108,9 @@
     });
     view.querySelectorAll('[data-del]').forEach(function (el) { el.onclick = function () { if (confirm('Supprimer ce match ?')) { S.matches.splice(+el.dataset.del, 1); touch(); render(); } }; });
     view.querySelectorAll('[data-tab]').forEach(function (el) { el.onclick = function () { tab = el.dataset.tab; render(); }; });
+    view.querySelectorAll('[data-pool]').forEach(function (el) { el.onclick = function () {
+      var m = el.dataset.pool, i = S.pool.indexOf(m); if (i >= 0) S.pool.splice(i, 1); else S.pool.push(m); touch(); render(); }; });
+    var am = document.getElementById('addMap'); if (am) am.onclick = function () { var m = (prompt('Nom de la map') || '').trim(); if (m && S.pool.indexOf(m) < 0) { S.pool.push(m); touch(); render(); } };
     var on = function (id, f) { var b = document.getElementById(id); if (b) b.onclick = f; };
     on('draw', function () {
       if (S.groups.some(function (g) { return g.teams.some(Boolean); }) && !confirm('Refaire le tirage ? Les poules actuelles seront remplacées.')) return;
@@ -153,7 +162,7 @@
     var btn = this, rev0 = (C.data.adm || {}).rev || 0;
     btn.disabled = true; document.getElementById('smsg').textContent = 'Envoi…';
     var clean = S.matches.map(function (m) { return { id: m.id, phase: m.phase, stage: m.stage, a: m.a, b: m.b, time: m.time, format: m.format, sa: m.sa, sb: m.sb }; });
-    fetch('/api/cup/admin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'planning', groups: S.groups, matches: clean }) })
+    fetch('/api/cup/admin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'planning', groups: S.groups, matches: clean, pool: S.pool }) })
       .then(function (r) { return r.json(); }).then(function (r) {
         if (!r.ok) { btn.disabled = false; return (document.getElementById('smsg').textContent = '⚠️ ' + r.error); }
         dirty = false; document.getElementById('smsg').textContent = '✅ Envoyé au bot. Discord est mis à jour tout de suite, le site d\'ici 1 à 2 minutes…';
@@ -181,7 +190,7 @@
     var a = JSON.parse(JSON.stringify(d.adm || {}));
     var groups = a.groups && a.groups.length ? a.groups : 'ABCDEFGH'.split('').map(function (n) { return { name: n, teams: [null, null, null, null] }; });
     groups.forEach(function (g) { while (g.teams.length < 4) g.teams.push(null); });
-    S = { groups: groups, matches: a.matches || [] };
+    S = { groups: groups, matches: a.matches || [], pool: (a.pool || []).slice() };
     showRev(d); render();
   }
   document.addEventListener('cup:me', go); document.addEventListener('cup:data', go);

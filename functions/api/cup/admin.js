@@ -19,7 +19,7 @@ export async function onRequestPost({ request, env }) {
     if (!has('admins')) return out({ ok: false, error: 'Réservé au staff du tournoi (pas aux arbitres).' }, 403);
     payload = d.kind === 'team' ? { type: 'team', uid: s.id, tid: d.tid, action: d.action } : { type: 'open', uid: s.id, open: !!d.open };
   } else {
-    payload = { type: 'admin', uid: s.id, groups: d.groups || [], matches: d.matches || [] };
+    payload = { type: 'admin', uid: s.id, groups: d.groups || [], matches: d.matches || [], pool: d.pool || [] };
   }
   const body = JSON.stringify(payload);
   if (body.length > 200000) return out({ ok: false, error: 'Trop de données.' }, 413);

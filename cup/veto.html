@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Veto des maps · Women Diff Valorant Cup</title>
+<meta name="robots" content="noindex">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/images/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/cup/cup.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="/"><img src="/images/logo.webp" alt=""><span><b>WOMEN <span>DIFF</span></b><small>Valorant Cup</small></span></a>
+  <nav class="nav" aria-label="Menu">
+    <a href="/">Accueil</a><a href="/#competition">Compétition</a><a href="/reglement">Règlement</a><a href="/inscription">Inscription</a>
+    <a href="/equipe">Mon équipe</a><span id="auth"></span>
+  </nav>
+</div></header>
+
+<main class="wrap" style="padding-top:40px;padding-bottom:80px">
+  <div id="vv"><p class="muted">Chargement…</p></div>
+</main>
+<script src="/cup/cup.js"></script>
+<script>
+(function () {
+  var C = window.CUP, esc = C.esc, box = document.getElementById('vv'), mid = new URLSearchParams(location.search).get('m') || '';
+  var S = null, skew = 0, busy = false;
+  var TYPE = { ban: 'bannit une map', pick: 'choisit une map', side: 'choisit son côté' };
+  function tname(t) { return t === 'A' ? S.A.name : t === 'B' ? S.B.name : ''; }
+  function post(body) {
+    if (busy) return; busy = true;
+    body.m = mid;
+    fetch('/api/cup/veto', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json(); }).then(function (r) { busy = false; if (r.error) alert(r.error); if (r.pool) set(r); })
+      .catch(function () { busy = false; });
+  }
+  function load() {
+    fetch('/api/cup/veto?m=' + encodeURIComponent(mid), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (r) {
+      if (!r.ok && !r.pool) { box.innerHTML = '<div class="empty">' + esc(r.error) + '</div>'; return; }
+      set(r);
+    }).catch(function () {});
+  }
+  function set(r) { S = r; skew = r.now - Date.now() / 1000; render(); }
+  function render() {
+    var step = S.started && !S.done ? S.seq[S.steps.length] : null;
+    var mine = step && (S.you === step.team || S.you === 'staff');
+    var left = step ? Math.max(0, Math.round(S.turnAt + S.turn - (Date.now() / 1000 + skew))) : 0;
+    var st = {};
+    S.steps.forEach(function (x) { if (x.type !== 'side') st[x.map] = x; });
+    var status;
+    if (S.done) status = '<span class="pill ok">Veto terminé</span>';
+    else if (!S.started) status = 'En attente des deux capitaines : ' + ['A', 'B'].map(function (t) { return esc(tname(t)) + (S.ready[t] ? ' ✅' : ' ⏳'); }).join(' · ');
+    else status = '<b style="color:#fff">' + esc(tname(step.team)) + '</b> ' + TYPE[step.type] + (step.type === 'side' ? ' sur <b style="color:#fff">' + esc(S.sideMap) + '</b>' : '') +
+      ' · <span style="color:var(--gold);font-weight:700">' + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0') + '</span>' + (mine ? ' · <b style="color:var(--gold)">à toi de jouer</b>' : '');
+    var tiles = S.pool.map(function (m) {
+      var x = st[m], cls = x ? (x.type === 'ban' ? 'ban' : 'pick') : '', fin = S.done && S.result.some(function (r) { return r.map === m; });
+      var label = x ? (x.type === 'ban' ? 'Bannie par ' : 'Choisie par ') + esc(tname(x.team)) + (x.auto ? ' (auto)' : '') : (fin ? 'Map décisive' : '');
+      var can = mine && step.type !== 'side' && !x;
+      return '<button type="button" class="map ' + cls + (fin ? ' fin' : '') + '" data-map="' + esc(m) + '"' + (can ? '' : ' disabled') + '>' +
+        '<b>' + esc(m) + '</b><small>' + (label || (can ? (step.type === 'ban' ? 'Bannir' : 'Choisir') : '&nbsp;')) + '</small></button>';
+    }).join('');
+    var sideBtns = mine && step.type === 'side' ? '<div class="cta" style="margin:18px 0 0"><button class="btn btn-main" data-side="atk">Commencer en attaque</button><button class="btn btn-ghost" data-side="def">Commencer en défense</button></div>' : '';
+    var res = S.done ? '<div class="card" style="margin-top:22px"><h2 style="font-size:22px;margin-bottom:12px">Maps du match</h2><ul class="roster">' + S.result.map(function (r, i) {
+      return '<li><span><b style="color:#fff">Map ' + (i + 1) + ' · ' + esc(r.map) + '</b> <small class="muted">' + (r.by === 'decider' ? 'décisive' : r.by === 'last' ? 'map restante' : 'choix de ' + esc(tname(r.by))) + '</small></span><span>' + esc(tname(r.atk)) + ' commence en attaque</span></li>';
+    }).join('') + '</ul></div>' : '';
+    var ready = !S.started && (S.you === 'A' || S.you === 'B') && !S.ready[S.you] ? '<button class="btn btn-main" id="rdy">Je suis prêt</button>' : '';
+    var staff = S.you === 'staff' ? '<div class="cta" style="margin-top:16px">' + (!S.started ? '<button class="btn btn-ghost" id="force">Lancer le veto (staff)</button>' : '') + '<button class="btn btn-ghost" id="reset">Recommencer le veto (staff)</button></div>' : '';
+    box.innerHTML =
+      '<p class="kick">Veto des maps · ' + esc(S.match.round) + ' · ' + esc(S.match.format) + '</p>' +
+      '<div class="vs" style="margin:6px 0 18px"><b style="font-size:clamp(26px,4vw,44px)">' + esc(S.A.name) + '</b><span>VS</span><b style="font-size:clamp(26px,4vw,44px)">' + esc(S.B.name) + '</b></div>' +
+      '<div class="card" style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between"><span>' + status + '</span>' + ready + '</div>' +
+      (S.you ? '' : '<p class="muted" style="margin-top:12px">Lecture seule. Les capitaines se connectent avec Discord pour jouer le veto.</p>') +
+      '<div class="maps">' + tiles + '</div>' + sideBtns + res + staff;
+    box.querySelectorAll('[data-map]').forEach(function (b) { b.onclick = function () { if (confirm((step.type === 'ban' ? 'Bannir ' : 'Choisir ') + b.dataset.map + ' ?')) post({ action: step.type, map: b.dataset.map }); }; });
+    box.querySelectorAll('[data-side]').forEach(function (b) { b.onclick = function () { post({ action: 'side', side: b.dataset.side }); }; });
+    var r = document.getElementById('rdy'); if (r) r.onclick = function () { post({ action: 'ready' }); };
+    var f = document.getElementById('force'); if (f) f.onclick = function () { if (confirm('Lancer le veto sans attendre les capitaines ?')) post({ action: 'start' }); };
+    var z = document.getElementById('reset'); if (z) z.onclick = function () { if (confirm('Effacer tout le veto et recommencer ?')) post({ action: 'reset' }); };
+  }
+  if (!mid) box.innerHTML = '<div class="empty">Aucun match indiqué.</div>'; else { load(); setInterval(load, 2500); setInterval(function () { if (S && S.started && !S.done) render(); }, 1000); }
+})();
+</script>
+</body>
+</html>
