@@ -19,6 +19,11 @@
  "groups": [],
  "bracket": [],
  "matches": [],
+ "adm": {
+  "groups": [],
+  "matches": [],
+  "rev": 0
+ },
  "guild": "1577018013872292053",
  "stats": [],
  "mvp": null,
@@ -29,5 +34,5 @@
   "1577987613065748531"
  ],
  "discord": "https://discord.gg/r9ARsWQ5x3",
- "updated": 1796294782
+ "updated": 1796307927
 }
