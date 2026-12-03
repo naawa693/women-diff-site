@@ -73,6 +73,18 @@ html{scroll-behavior:smooth}*{box-sizing:border-box}img{max-width:100%}
 [hidden]{display:none !important}
 @media (max-width:640px){nav[aria-label="Navigation principale"]>div{gap:2px 16px !important;font-size:14px !important}}
 </style>
+<style id="wd-anim">
+html{background:#07040C;color-scheme:dark}
+@view-transition{navigation:auto}
+body>div>header{view-transition-name:wd-header}
+::view-transition-group(wd-header){animation:none;z-index:10}
+::view-transition-old(root){animation:wd-out .16s ease-in both}
+::view-transition-new(root){animation:wd-in .34s cubic-bezier(.2,.7,.2,1) both}
+@keyframes wd-out{to{opacity:0;transform:translateY(-6px)}}
+@keyframes wd-in{from{opacity:0;transform:translateY(12px)}}
+@supports not (view-transition-name:none){body>div>:not(header){animation:wd-in .34s cubic-bezier(.2,.7,.2,1) both}}
+@media (prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root),body>div>:not(header){animation:none!important}}
+</style>
 </head>
 <body>
 <div style="width: 100%; min-height: 100vh; background: #07040C; color: #F4EEFC; font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 1.6">

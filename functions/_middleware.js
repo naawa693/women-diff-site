@@ -15,26 +15,9 @@ async function isStaff(request, env) {
   return ((cup && cup.staff) || []).some((r) => (s.roles || []).includes(r)) ? s : false;
 }
 
-// Accès restreint (site en préparation) : variable Cloudflare CUP_ALLOW_IPS = liste d'IP séparées par des virgules.
-// Une entrée qui finit par * autorise un préfixe (utile en IPv6, ex. 2a01:e0a:12:3456:*). Variable vide ou absente = site ouvert à tous.
-function allowed(request, env) {
-  const list = String(env.CUP_ALLOW_IPS || '').split(',').map((x) => x.trim()).filter(Boolean);
-  if (!list.length) return true;
-  const ip = request.headers.get('CF-Connecting-IP') || '';
-  return list.some((a) => (a.endsWith('*') ? ip.startsWith(a.slice(0, -1)) : ip === a));
-}
-const SOON = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex"><title>Women Diff Valorant Cup · bientôt</title>
-<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#06040B;color:#F4EEFC;font:16px/1.6 system-ui,sans-serif;text-align:center;padding:24px}
-h1{font-size:clamp(30px,6vw,52px);margin:16px 0 8px}h1 span{color:#E13CF0}p{color:#B4A6C8;margin:0}img{width:120px}</style></head>
-<body><div><img src="/images/logo.webp" alt=""><h1>Women Diff <span>Valorant Cup</span></h1><p>Le site du tournoi ouvre très bientôt. Rendez-vous sur womendiff.fr en attendant.</p></div></body></html>`;
-
 export async function onRequest({ request, next, env }) {
   const url = new URL(request.url);
   const host = url.hostname;
-  if ((host === CUP || url.pathname.startsWith('/cup/')) && !allowed(request, env) && !url.pathname.startsWith('/images/')) {
-    return new Response(SOON, { status: 403, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
-  }
   // la page admin n'est jamais servie directement
   if (/^\/cup\/(admin|staff)(\.html)?\/?$/.test(url.pathname)) return new Response('Not found', { status: 404 });
   if (host === 'www.womendiff.fr' || host === 'women-diff.pages.dev') {
