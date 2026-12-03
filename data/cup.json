@@ -14,9 +14,17 @@
   ]
  },
  "teams": [],
+ "pending": [],
  "waitlist": 0,
  "groups": [],
  "bracket": [],
+ "matches": [],
+ "guild": "1577018013872292053",
+ "staff": [
+  "1577027185930149930",
+  "1577027187490430979",
+  "1577987613065748531"
+ ],
  "discord": "https://discord.gg/r9ARsWQ5x3",
- "updated": 1796292875
+ "updated": 1796293562
 }
