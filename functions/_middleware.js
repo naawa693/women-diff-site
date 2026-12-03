@@ -3,7 +3,7 @@
 //  - tournois.womendiff.fr : plateforme du tournoi (fichiers du dossier /cup, connexion Discord)
 const MAIN = 'womendiff.fr';
 const CUP = 'tournois.womendiff.fr';
-const CUP_PAGES = { '/': '/cup/', '/equipe': '/cup/equipe', '/reglement': '/cup/reglement' };
+const CUP_PAGES = { '/': '/cup/', '/equipe': '/cup/equipe', '/reglement': '/cup/reglement', '/inscription': '/cup/inscription' };
 
 export async function onRequest({ request, next, env }) {
   const url = new URL(request.url);

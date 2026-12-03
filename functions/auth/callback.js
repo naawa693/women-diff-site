@@ -27,8 +27,10 @@ export async function onRequest({ request, env }) {
     member: !!member, roles: (member && member.roles) || [], exp: Math.floor(Date.now() / 1000) + 7 * 86400,
   };
   const cookie = await signSession(session, env.SESSION_SECRET);
-  const headers = new Headers({ Location: `${url.origin}/equipe` });
+  const next = ((request.headers.get('Cookie') || '').match(/(?:^|;\s*)wd_cup_next=(\/[a-z]{1,20})/) || [])[1] || '/equipe';
+  const headers = new Headers({ Location: `${url.origin}${next}` });
   headers.append('Set-Cookie', `wd_cup=${cookie}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${7 * 86400}`);
   headers.append('Set-Cookie', 'wd_cup_state=; Path=/auth; Max-Age=0');
+  headers.append('Set-Cookie', 'wd_cup_next=; Path=/auth; Max-Age=0');
   return new Response(null, { status: 302, headers });
 }

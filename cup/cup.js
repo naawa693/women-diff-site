@@ -48,6 +48,13 @@
         return '<div class="match">' + row(m.a || {}) + row(m.b || {}) + (m.time ? '<div class="t">' + esc(m.time) + '</div>' : '') + '</div>';
       }).join('') + '</div>';
     }).join('') || '<div class="empty" style="width:100%">Le bracket s\'affiche à la fin des poules.</div>';
+    var mvpHtml = c.mvp ? '<div class="mvp"><span class="medal" aria-hidden="true">🏅</span><div><p class="kick" style="margin:0 0 6px">MVP du tournoi</p><h3>' + esc(c.mvp.p) + '</h3><p class="muted" style="margin:4px 0 0">' + esc(c.mvp.team) + (c.mvp.agent ? ' · ' + esc(c.mvp.agent) : '') + '</p></div>' +
+      '<div class="nums"><div><b>' + c.mvp.acs + '</b><span>ACS moyen</span></div><div><b>' + c.mvp.kd + '</b><span>K/D</span></div><div><b>' + c.mvp.k + '/' + c.mvp.d + '/' + c.mvp.a + '</b><span>K/D/A · ' + c.mvp.maps + ' maps</span></div></div></div>' : '';
+    if ($('mvp')) $('mvp').innerHTML = mvpHtml;
+    if ($('mvp-top')) { $('mvp-top').hidden = !c.mvp; $('mvp-top-in').innerHTML = mvpHtml; }
+    if ($('lb')) $('lb').innerHTML = (c.stats || []).length ? '<div class="tbl"><table class="std"><thead><tr><th>#</th><th>Joueur</th><th>Équipe</th><th>Maps</th><th>K/D/A</th><th>K/D</th><th>ACS</th><th>Note</th></tr></thead><tbody>' +
+      c.stats.map(function (x, i) { return '<tr class="' + (x.ok ? '' : 'muted') + '"><td class="rk">' + (i + 1) + '</td><td><b style="color:#fff">' + esc(x.p) + '</b>' + (x.agent ? ' <small class="muted">' + esc(x.agent) + '</small>' : '') + '</td><td>' + esc(x.tag || '–') + '</td><td>' + x.maps + '</td><td>' + x.k + '/' + x.d + '/' + x.a + '</td><td>' + x.kd + '</td><td>' + x.acs + '</td><td><b>' + x.note + '</b></td></tr>'; }).join('') +
+      '</tbody></table></div>' : '<div class="empty">Les stats apparaissent dès les premiers matchs validés.</div>';
     if (c.discord) document.querySelectorAll('[data-discord]').forEach(function (a) { a.href = c.discord; });
     if ($('upd') && c.updated) $('upd').textContent = 'En direct · mis à jour à ' + new Date(c.updated * 1000).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
     document.dispatchEvent(new CustomEvent('cup:data'));

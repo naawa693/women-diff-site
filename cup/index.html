@@ -18,7 +18,7 @@
   <a class="brand" href="/"><img src="/images/logo.webp" alt=""><span><b>WOMEN <span>DIFF</span></b><small>Valorant Cup</small></span></a>
   <nav class="nav" aria-label="Menu">
     <a href="#equipes">Équipes</a><a href="#competition">Compétition</a><a href="#programme">Programme</a>
-    <a href="/reglement">Règlement</a><a href="/equipe">Mon équipe</a><span id="auth"></span>
+    <a href="/#stats">Stats</a><a href="/reglement">Règlement</a><a href="/inscription">Inscription</a><a href="/equipe">Mon équipe</a><span id="auth"></span>
   </nav>
 </div></header>
 
@@ -29,7 +29,7 @@
     <h1>Women Diff<br><span class="grad">Valorant Cup</span></h1>
     <p class="lead">32 équipes, un week-end, un cash prize. Poules en BO1 le samedi, élimination directe en BO3 jusqu'à la finale du dimanche soir.</p>
     <div class="cta">
-      <a class="btn btn-main" data-discord href="https://discord.gg/">Inscrire mon équipe</a>
+      <a class="btn btn-main" href="/inscription">Inscrire mon équipe</a>
       <a class="btn btn-ghost" href="/equipe">Accéder à mon équipe</a>
     </div>
     <p class="live" style="margin-top:22px"><span class="dot"></span><span id="upd">En direct</span></p>
@@ -46,6 +46,8 @@
   </div>
 </div>
 
+<section class="block" id="mvp-top" hidden style="padding-bottom:0"><div class="wrap" id="mvp-top-in"></div></section>
+
 <section class="block" id="equipes"><div class="wrap">
   <div class="head"><div><h2>Équipes inscrites</h2><p>Inscription validée après paiement. Les 32 premières ont un slot.</p></div></div>
   <div class="teams" id="teams"></div>
@@ -56,10 +58,13 @@
     <div class="tabs" role="tablist">
       <button role="tab" data-tab="groups" aria-selected="true">Poules</button>
       <button role="tab" data-tab="bracket" aria-selected="false">Bracket</button>
+      <button role="tab" data-tab="stats" aria-selected="false" id="stats">Stats joueurs</button>
     </div>
   </div>
   <div data-panel="groups"><div class="groups" id="groups"></div></div>
   <div data-panel="bracket" hidden><div class="bracket" id="bracket"></div></div>
+  <div data-panel="stats" hidden><div id="mvp"></div><div id="lb"></div>
+    <p class="muted" style="font-size:14px;margin-top:12px">Stats lues sur les captures du tableau des scores et validées par les arbitres. Note MVP : ACS moyen + bonus K/D et KDA, majorée selon le parcours de l'équipe. 4 maps minimum pour être éligible.</p></div>
 </div></section>
 
 <section class="block" id="programme" style="padding-top:0"><div class="wrap">

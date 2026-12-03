@@ -14,7 +14,7 @@
 <header class="top"><div class="wrap">
   <a class="brand" href="/"><img src="/images/logo.webp" alt=""><span><b>WOMEN <span>DIFF</span></b><small>Valorant Cup</small></span></a>
   <nav class="nav" aria-label="Menu">
-    <a href="/">Accueil</a><a href="/#competition">Compétition</a><a href="/reglement">Règlement</a>
+    <a href="/">Accueil</a><a href="/#competition">Compétition</a><a href="/reglement">Règlement</a><a href="/inscription">Inscription</a>
     <a href="/equipe" aria-current="page">Mon équipe</a><span id="auth"></span>
   </nav>
 </div></header>
@@ -68,7 +68,8 @@
           (chan(ch.voice, '🎮 Vocal GAME', 'Toute l\'équipe y est pendant ses matchs') + chan(ch.results, '📊 Résultats', 'Le capitaine envoie le score au bot') + chan(ch.admin, '💬 Chat admin', 'Pour parler aux arbitres') ||
             '<p class="muted" style="margin:0">Tes salons apparaissent dès que l\'inscription est validée.</p>') + '</div></div>' +
         '<div class="card"><h3 style="font-size:18px;margin-bottom:12px">Roster</h3><ul class="roster">' +
-          (t.players || []).map(function (p) { return '<li><span>' + esc(p) + '</span></li>'; }).join('') +
+          (t.players || []).map(function (p) { var st = (C.data.stats || []).filter(function (x) { return x.team_id === t.id && x.p === p.split('#')[0]; })[0];
+            return '<li><span>' + esc(p) + '</span>' + (st ? '<small class="muted">' + st.k + '/' + st.d + '/' + st.a + ' · ' + st.acs + ' ACS</small>' : '') + '</li>'; }).join('') +
           (t.sub ? '<li><span>' + esc(t.sub) + '</span><small class="muted">remplaçant</small></li>' : '') + '</ul>' +
           '<p class="muted" style="font-size:14px;margin:12px 0 0">Le capitaine modifie le roster sur Discord, salon 📝・inscriptions → Mon équipe.</p></div>' +
       '</div></div>';
@@ -83,9 +84,9 @@
     view.innerHTML = '<div class="card" style="max-width:680px;margin:20px auto;padding:40px 28px;text-align:center">' +
       '<h1 style="font-size:30px">Salut ' + esc(me.name) + ' !</h1>' +
       (me.member
-        ? '<p class="muted" style="margin:12px 0 24px">Tu n\'es dans aucune équipe du tournoi pour l\'instant. Ton capitaine doit t\'ajouter depuis son salon 💬・admin, ou inscris ton équipe sur Discord.</p>'
+        ? '<p class="muted" style="margin:12px 0 24px">Tu n\'es dans aucune équipe du tournoi pour l\'instant. Ton capitaine doit t\'ajouter depuis son salon 💬・admin, ou inscris ton équipe.</p>'
         : '<p class="muted" style="margin:12px 0 24px">Ce compte Discord n\'est pas encore sur le serveur du tournoi. Rejoins-le pour inscrire ou retrouver ton équipe.</p>') +
-      '<div class="cta" style="justify-content:center"><a class="btn btn-main" href="' + esc((d && d.discord) || '/') + '">Ouvrir le Discord</a>' +
+      '<div class="cta" style="justify-content:center"><a class="btn btn-main" href="/inscription">Inscrire mon équipe</a><a class="btn btn-ghost" href="' + esc((d && d.discord) || '/') + '">Ouvrir le Discord</a>' +
       '<a class="btn btn-ghost" href="/auth/login">Actualiser mes rôles</a></div>' +
       '<p class="muted" style="font-size:14px;margin:18px 0 0">Tu viens d\'être ajouté ? Clique sur « Actualiser mes rôles ».</p></div>';
   }

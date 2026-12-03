@@ -110,3 +110,18 @@ footer{border-top:1px solid var(--line);padding:32px 0;color:var(--dim);font-siz
 footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .nav a.btn{color:#fff;padding:0 18px}.brand img{mix-blend-mode:lighten}
+/* formulaire */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}@media (max-width:640px){.grid2{grid-template-columns:1fr}}
+label.f{display:grid;gap:6px;font-size:14px;color:var(--mut)}
+label.f input,label.f textarea{width:100%;min-height:46px;padding:10px 14px;border-radius:12px;border:1px solid #3A2652;background:#0D0716;color:#fff;font:16px Inter,sans-serif}
+label.f input:focus,label.f textarea:focus{outline:2px solid var(--vio);border-color:var(--vio)}
+label.chk{display:flex;gap:10px;align-items:flex-start;margin-top:18px;font-size:15px;color:var(--mut)}label.chk input{width:20px;height:20px;margin-top:2px;accent-color:var(--vio)}
+.btn:disabled{opacity:.6;cursor:wait}
+/* stats + MVP */
+.tbl{overflow-x:auto;border-radius:20px;border:1px solid var(--line);background:var(--card)}
+.tbl table.std td,.tbl table.std th{white-space:nowrap}.tbl .rk{color:var(--dim);width:40px}.tbl .muted td{opacity:.55}
+.mvp{display:grid;grid-template-columns:auto 1fr auto;gap:24px;align-items:center;padding:28px;border-radius:24px;margin-bottom:26px;
+  background:linear-gradient(135deg,rgba(255,201,74,.18),rgba(225,60,240,.16));border:1px solid rgba(255,201,74,.45)}
+@media (max-width:640px){.mvp{grid-template-columns:1fr}}
+.mvp .medal{font-size:54px;line-height:1}.mvp h3{font:800 clamp(26px,3vw,36px) Poppins}.mvp .nums{display:flex;gap:22px;flex-wrap:wrap}
+.mvp .nums b{display:block;font:800 26px Poppins;color:#fff}.mvp .nums span{font-size:13px;color:var(--mut)}

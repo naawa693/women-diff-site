@@ -10,8 +10,9 @@ export async function onRequest({ request, env }) {
   d.searchParams.set('scope', 'identify guilds.members.read');
   d.searchParams.set('state', state);
   d.searchParams.set('prompt', 'none');
-  return new Response(null, { status: 302, headers: {
-    Location: d.toString(),
-    'Set-Cookie': `wd_cup_state=${state}; Path=/auth; HttpOnly; Secure; SameSite=Lax; Max-Age=600`,
-  } });
+  const next = url.searchParams.get('next') || '';
+  const h = new Headers({ Location: d.toString() });
+  h.append('Set-Cookie', `wd_cup_state=${state}; Path=/auth; HttpOnly; Secure; SameSite=Lax; Max-Age=600`);
+  if (/^\/[a-z]{1,20}$/.test(next)) h.append('Set-Cookie', `wd_cup_next=${next}; Path=/auth; HttpOnly; Secure; SameSite=Lax; Max-Age=600`);
+  return new Response(null, { status: 302, headers: h });
 }
