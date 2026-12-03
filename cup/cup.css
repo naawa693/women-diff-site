@@ -141,3 +141,4 @@ table.adm td{vertical-align:middle;white-space:nowrap}table.adm .sc input{width:
 .map:disabled{cursor:default}
 .map.ban{opacity:.38;text-decoration:line-through}
 .map.pick,.map.fin{border-color:var(--gold);background:linear-gradient(135deg,rgba(255,201,74,.18),rgba(139,61,255,.14))}
+.nav a.nav-admin{color:var(--gold);font-weight:600}.nav a.nav-admin[aria-current]{color:#fff}

@@ -107,6 +107,7 @@
       '<p class="muted" style="font-size:14px;margin:18px 0 0">Tu viens d\'être ajouté ? Clique sur « Actualiser mes rôles ».</p></div>';
   }
   function staff(me) {
+    location.replace('/admin'); return;     // staff sans équipe : directement l'interface admin
     var ts = (C.data.teams || []);
     view.innerHTML = '<div class="head"><div><span class="pill ok">Staff</span><h1 style="font-size:36px;margin-top:10px">Vue arbitres</h1>' +
       '<p>' + ts.length + ' équipe(s) · ' + (C.data.pending || []).length + ' en attente de paiement</p></div><a class="btn btn-main" href="/admin">Ouvrir l\'interface admin</a></div>' +

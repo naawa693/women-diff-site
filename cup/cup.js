@@ -36,6 +36,16 @@
     }
   }
 
+  function adminLink() {     // lien « Admin » dans le menu pour le staff du tournoi
+    var me = window.CUP.me, c = window.CUP.data, box = $('auth');
+    if (!me || !me.logged || !c || !box || document.getElementById('nav-admin')) return;
+    if (!(c.staff || []).some(function (r) { return (me.roles || []).indexOf(r) >= 0; })) return;
+    var a = document.createElement('a');
+    a.id = 'nav-admin'; a.href = '/admin'; a.textContent = 'Admin'; a.className = 'nav-admin';
+    if (location.pathname === '/admin') a.setAttribute('aria-current', 'page');
+    box.parentNode.insertBefore(a, box);
+  }
+
   function team(t, i) {
     return '<div class="team"><span class="badge">' + esc(t.tag) + '</span><div><b>' + esc(t.name) + '</b><small>#' + (i + 1) +
       (t.status === 'wait' ? ' · liste d\'attente' : '') + '</small></div></div>';
@@ -69,6 +79,7 @@
       '</tbody></table></div>' : '<div class="empty">Les stats apparaissent dès les premiers matchs validés.</div>';
     if (c.discord) document.querySelectorAll('[data-discord]').forEach(function (a) { a.href = c.discord; });
     if ($('upd') && c.updated) $('upd').textContent = 'En direct · mis à jour à ' + new Date(c.updated * 1000).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    adminLink();
     document.dispatchEvent(new CustomEvent('cup:data'));
   }
 
@@ -86,6 +97,6 @@
   countdown(); setInterval(countdown, 30000);
   fetch('/api/cup/me', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : { logged: false }; })
     .catch(function () { return { logged: false }; })
-    .then(function (me) { window.CUP.me = me; header(me); document.dispatchEvent(new CustomEvent('cup:me')); });
+    .then(function (me) { window.CUP.me = me; header(me); adminLink(); document.dispatchEvent(new CustomEvent('cup:me')); });
   load(); setInterval(load, 30000);
 })();
