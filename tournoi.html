@@ -189,7 +189,7 @@ html{scroll-behavior:smooth}*{box-sizing:border-box}img{max-width:100%}
     $('cup-paid').textContent=(c.teams||[]).length;$('cup-slots').textContent=c.slots||32;$('cup-fee').textContent=c.fee||50;
     $('cup-prize').textContent=c.prize?('jusqu\'à '+c.prize.total+' €'):'—';
     $('cup-split').textContent=c.prize?('1er '+c.prize.split[0]+' € · 2e '+c.prize.split[1]+' € · 3e '+c.prize.split[2]+' €'):'';
-    $('cup-state').textContent=c.open?'Inscriptions ouvertes':'Inscriptions bientôt ouvertes';
+    $('cup-state').textContent=c.open?('Ouvertes jusqu\'au '+(c.close||'')):'Inscriptions fermées pour le moment';
     var t=(c.teams||[]).map(function(x,i){return '<div class="cup-team"><span style="color:#8C7FA3;font:600 13px Inter;width:22px">'+(i+1)+'</span><span class="cup-tag">'+esc(x.tag)+'</span><span style="color:#fff;font-weight:600">'+esc(x.name)+'</span></div>';}).join('');
     $('cup-teams').innerHTML=t||'<p style="margin:0;color:#CFC3E0">Aucune équipe inscrite pour l\'instant. Sois la première !</p>';
     $('cup-wait').textContent=c.waitlist?('Liste d\'attente : '+c.waitlist+' équipe(s)'):'';
