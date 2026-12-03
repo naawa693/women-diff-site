@@ -1,12 +1,4 @@
 /* Women Diff Valorant Cup — données en direct (/data/cup.json) et session Discord (/api/cup/me) */
-/* Taille d'affichage : au-delà de 1920 px de large (grand écran ou navigateur dézoomé), la page est agrandie
-   d'autant pour garder les mêmes proportions. Le zoom du navigateur reste libre dans les deux sens. */
-(function () {
-  var root = document.documentElement;
-  function fit() { var z = window.innerWidth / 1920; root.style.zoom = z > 1.02 ? Math.min(z, 3).toFixed(3) : ''; }
-  fit(); window.addEventListener('resize', fit);
-})();
-
 (function () {
   var START = new Date('2027-05-08T10:30:00+02:00');
   var $ = function (id) { return document.getElementById(id); };
