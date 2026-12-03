@@ -55,16 +55,30 @@
     var nextHtml = next
       ? '<p class="kick" style="margin:0">Prochain match · ' + esc(next.round || '') + '</p><div class="vs"><b>' + esc(t.name) + '</b><span>VS</span><b>' + esc(next.a === t.name ? next.b : next.a) + '</b></div><p style="margin:0">' + esc(next.time || 'Horaire à venir') + (next.format ? ' · ' + esc(next.format) : '') + '</p>' +
         (next.maps ? '<p style="margin:10px 0 0">🗺️ ' + next.maps.map(esc).join(' · ') + '</p>' : '') +
+        '<p class="muted" style="margin:10px 0 0;font-size:14px">' + (next.a === t.name ? 'Ton équipe est l\'équipe A : ton capitaine crée la partie personnalisée et invite l\'adversaire.' : 'Ton équipe est l\'équipe B : le capitaine adverse crée la partie et vous invite.') + '</p>' +
         (next.id ? '<a class="btn btn-main" style="margin-top:16px" href="/veto?m=' + encodeURIComponent(next.id) + '">🗺️ ' + (next.maps ? 'Voir le veto' : 'Veto des maps') + '</a>' : '')
       : '<p class="kick" style="margin:0">Prochain match</p><h2 style="font-size:24px;margin-top:10px">Pas encore programmé</h2><p class="muted" style="margin:8px 0 0">Le planning des poules est publié après la clôture des inscriptions (2 mai). Il s\'affichera ici.</p>';
     var res = (t.results || []).map(function (r) { return '<li><span>vs ' + esc(r.opp) + '</span><b>' + esc(r.score) + '</b></li>'; }).join('');
     var ch = t.channels || {};
+    var oppName = next ? (next.a === t.name ? next.b : next.a) : null;
+    var opp = oppName ? (C.data.teams || []).filter(function (x) { return x.name === oppName; })[0] : null;
+    var oppHtml = opp ? '<div class="card"><h3 style="font-size:18px;margin-bottom:12px">Adversaire : ' + esc(opp.name) + ' <small class="muted">[' + esc(opp.tag) + ']</small></h3><ul class="roster">' +
+      (opp.players || []).map(function (p) { return '<li><span>' + esc(p) + '</span></li>'; }).join('') +
+      (opp.sub ? '<li><span>' + esc(opp.sub) + '</span><small class="muted">remplaçant</small></li>' : '') + '</ul>' +
+      '<p class="muted" style="font-size:14px;margin:12px 0 0">Riot ID à ajouter en ami pour rejoindre la partie personnalisée.</p></div>' : '';
+    var all = ms.map(function (m) {
+      var o = m.a === t.name ? m.b : m.a;
+      return '<li><span><b style="color:#fff">' + esc(m.round || '') + '</b> · vs ' + esc(o) + (m.maps ? ' <small class="muted">· ' + m.maps.map(esc).join(', ') + '</small>' : '') + '</span>' +
+        (m.score ? '<b>' + esc(m.a === t.name ? m.score : m.score.split('-').reverse().join('-')) + '</b>' : '<small class="muted">' + esc(m.time || 'à venir') + '</small>') + '</li>';
+    }).join('');
+    var isStaff = (C.data.staff || []).some(function (r) { return (C.me.roles || []).indexOf(r) >= 0; });
     view.innerHTML =
       '<div class="head"><div style="display:flex;align-items:center;gap:16px"><span class="badge" style="width:64px;height:64px;font-size:16px">' + esc(t.tag) + '</span>' +
-      '<div><h1 style="font-size:clamp(28px,4vw,44px)">' + esc(t.name) + '</h1>' + st + '</div></div></div>' +
+      '<div><h1 style="font-size:clamp(28px,4vw,44px)">' + esc(t.name) + '</h1>' + st + '</div></div>' +
+      (isStaff ? '<a class="btn btn-ghost" href="/admin">Interface admin</a>' : '') + '</div>' +
       '<div class="dash"><div style="display:grid;gap:18px;align-content:start">' +
-        '<div class="next">' + nextHtml + '</div>' +
-        '<div class="card"><h3 style="font-size:18px;margin-bottom:12px">Résultats</h3>' + (res ? '<ul class="roster">' + res + '</ul>' : '<p class="muted" style="margin:0">Aucun match joué pour l\'instant.</p>') + '</div>' +
+        '<div class="next">' + nextHtml + '</div>' + oppHtml +
+        (all ? '<div class="card"><h3 style="font-size:18px;margin-bottom:12px">Tous tes matchs</h3><ul class="roster">' + all + '</ul></div>' : '') +
       '</div><div style="display:grid;gap:18px;align-content:start">' +
         '<div class="card"><h3 style="font-size:18px;margin-bottom:12px">Salons de l\'équipe</h3><div class="links">' +
           (chan(ch.voice, '🎮 Vocal GAME', 'Toute l\'équipe y est pendant ses matchs') + chan(ch.results, '📊 Résultats', 'Le capitaine envoie le score au bot') + chan(ch.admin, '💬 Chat admin', 'Pour parler aux arbitres') ||
