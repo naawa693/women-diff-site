@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mon équipe · Women Diff Valorant Cup</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/images/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/cup/cup.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="/"><img src="/images/logo.webp" alt=""><span><b>WOMEN <span>DIFF</span></b><small>Valorant Cup</small></span></a>
+  <nav class="nav" aria-label="Menu">
+    <a href="/">Accueil</a><a href="/#competition">Compétition</a><a href="/reglement">Règlement</a>
+    <a href="/equipe" aria-current="page">Mon équipe</a><span id="auth"></span>
+  </nav>
+</div></header>
+
+<main class="wrap" style="padding-top:48px;padding-bottom:72px">
+  <div id="view"><p class="muted">Chargement…</p></div>
+</main>
+
+<footer><div class="wrap">
+  <span>Women Diff Valorant Cup · 8-9 mai 2027</span>
+  <span><a href="/auth/logout">Se déconnecter</a></span>
+</div></footer>
+<script src="/cup/cup.js"></script>
+<script>
+(function () {
+  var C = window.CUP, esc = C.esc, view = document.getElementById('view');
+  var ERR = { config: 'La connexion Discord n\'est pas encore activée sur le site. Réessaie un peu plus tard.',
+              connexion: 'La connexion avec Discord a échoué. Réessaie.' };
+  var err = new URLSearchParams(location.search).get('erreur');
+
+  function login(msg) {
+    view.innerHTML = '<div class="card" style="max-width:640px;margin:20px auto;text-align:center;padding:44px 28px">' +
+      '<h1 style="font-size:32px">Ton espace équipe</h1>' +
+      '<p class="muted" style="margin:12px 0 26px">Connecte-toi avec le compte Discord qui est sur le serveur du tournoi pour voir ton équipe, tes prochains matchs et tes salons.</p>' +
+      (msg ? '<p style="color:var(--bad);margin:0 0 18px">' + esc(msg) + '</p>' : '') +
+      '<a class="btn btn-discord" href="/auth/login">' + C.svg + 'Se connecter avec Discord</a></div>';
+  }
+  function chan(id, label, sub) {
+    var d = C.data;
+    return id && d.guild ? '<a href="https://discord.com/channels/' + d.guild + '/' + id + '"><span><b>' + label + '</b><br><small class="muted">' + sub + '</small></span><span aria-hidden="true">→</span></a>' : '';
+  }
+  function mine(t) {
+    return (C.data.matches || []).filter(function (m) { return m.a === t.name || m.b === t.name; });
+  }
+  function dash(t) {
+    var st = t.status === 'paid' ? '<span class="pill ok">Inscription validée</span>' : '<span class="pill wait">Liste d\'attente</span>';
+    var ms = mine(t), next = ms.filter(function (m) { return !m.score; })[0];
+    var nextHtml = next
+      ? '<p class="kick" style="margin:0">Prochain match · ' + esc(next.round || '') + '</p><div class="vs"><b>' + esc(t.name) + '</b><span>VS</span><b>' + esc(next.a === t.name ? next.b : next.a) + '</b></div><p style="margin:0">' + esc(next.time || 'Horaire à venir') + (next.format ? ' · ' + esc(next.format) : '') + '</p>'
+      : '<p class="kick" style="margin:0">Prochain match</p><h2 style="font-size:24px;margin-top:10px">Pas encore programmé</h2><p class="muted" style="margin:8px 0 0">Le planning des poules est publié après la clôture des inscriptions (2 mai). Il s\'affichera ici.</p>';
+    var res = (t.results || []).map(function (r) { return '<li><span>vs ' + esc(r.opp) + '</span><b>' + esc(r.score) + '</b></li>'; }).join('');
+    var ch = t.channels || {};
+    view.innerHTML =
+      '<div class="head"><div style="display:flex;align-items:center;gap:16px"><span class="badge" style="width:64px;height:64px;font-size:16px">' + esc(t.tag) + '</span>' +
+      '<div><h1 style="font-size:clamp(28px,4vw,44px)">' + esc(t.name) + '</h1>' + st + '</div></div></div>' +
+      '<div class="dash"><div style="display:grid;gap:18px;align-content:start">' +
+        '<div class="next">' + nextHtml + '</div>' +
+        '<div class="card"><h3 style="font-size:18px;margin-bottom:12px">Résultats</h3>' + (res ? '<ul class="roster">' + res + '</ul>' : '<p class="muted" style="margin:0">Aucun match joué pour l\'instant.</p>') + '</div>' +
+      '</div><div style="display:grid;gap:18px;align-content:start">' +
+        '<div class="card"><h3 style="font-size:18px;margin-bottom:12px">Salons de l\'équipe</h3><div class="links">' +
+          (chan(ch.voice, '🎮 Vocal GAME', 'Toute l\'équipe y est pendant ses matchs') + chan(ch.results, '📊 Résultats', 'Le capitaine envoie le score au bot') + chan(ch.admin, '💬 Chat admin', 'Pour parler aux arbitres') ||
+            '<p class="muted" style="margin:0">Tes salons apparaissent dès que l\'inscription est validée.</p>') + '</div></div>' +
+        '<div class="card"><h3 style="font-size:18px;margin-bottom:12px">Roster</h3><ul class="roster">' +
+          (t.players || []).map(function (p) { return '<li><span>' + esc(p) + '</span></li>'; }).join('') +
+          (t.sub ? '<li><span>' + esc(t.sub) + '</span><small class="muted">remplaçant</small></li>' : '') + '</ul>' +
+          '<p class="muted" style="font-size:14px;margin:12px 0 0">Le capitaine modifie le roster sur Discord, salon 📝・inscriptions → Mon équipe.</p></div>' +
+      '</div></div>';
+  }
+  function pending(p) {
+    view.innerHTML = '<div class="card" style="max-width:680px;margin:20px auto;padding:40px 28px;text-align:center">' +
+      '<span class="pill wait">En attente de paiement</span><h1 style="font-size:32px;margin:14px 0 8px">' + esc(p.name) + ' [' + esc(p.tag) + ']</h1>' +
+      '<p class="muted" style="margin:0">Ton inscription est enregistrée. Elle sera validée par un admin dès réception des 50 €. Ton espace équipe s\'ouvrira ensuite ici et sur Discord.</p></div>';
+  }
+  function none(me) {
+    var d = C.data;
+    view.innerHTML = '<div class="card" style="max-width:680px;margin:20px auto;padding:40px 28px;text-align:center">' +
+      '<h1 style="font-size:30px">Salut ' + esc(me.name) + ' !</h1>' +
+      (me.member
+        ? '<p class="muted" style="margin:12px 0 24px">Tu n\'es dans aucune équipe du tournoi pour l\'instant. Ton capitaine doit t\'ajouter depuis son salon 💬・admin, ou inscris ton équipe sur Discord.</p>'
+        : '<p class="muted" style="margin:12px 0 24px">Ce compte Discord n\'est pas encore sur le serveur du tournoi. Rejoins-le pour inscrire ou retrouver ton équipe.</p>') +
+      '<div class="cta" style="justify-content:center"><a class="btn btn-main" href="' + esc((d && d.discord) || '/') + '">Ouvrir le Discord</a>' +
+      '<a class="btn btn-ghost" href="/auth/login">Actualiser mes rôles</a></div>' +
+      '<p class="muted" style="font-size:14px;margin:18px 0 0">Tu viens d\'être ajouté ? Clique sur « Actualiser mes rôles ».</p></div>';
+  }
+  function staff(me) {
+    var ts = (C.data.teams || []);
+    view.innerHTML = '<div class="head"><div><span class="pill ok">Staff</span><h1 style="font-size:36px;margin-top:10px">Vue arbitres</h1>' +
+      '<p>' + ts.length + ' équipe(s) · ' + (C.data.pending || []).length + ' en attente de paiement</p></div></div>' +
+      '<div class="teams">' + ts.map(function (t) {
+        var a = t.channels && t.channels.admin && C.data.guild ? 'https://discord.com/channels/' + C.data.guild + '/' + t.channels.admin : null;
+        return '<a class="team" style="text-decoration:none" ' + (a ? 'href="' + a + '"' : '') + '><span class="badge">' + esc(t.tag) + '</span><div><b>' + esc(t.name) + '</b><small>' +
+          (t.status === 'paid' ? 'validée' : 'attente') + ' · ' + (t.results || []).length + ' résultat(s)</small></div></a>';
+      }).join('') + '</div>';
+  }
+  function go() {
+    var me = C.me, d = C.data;
+    if (!me) return;
+    if (!me.logged) return login(ERR[err]);
+    if (!d) return;
+    var roles = me.roles || [];
+    var t = (d.teams || []).filter(function (x) { return (x.role && roles.indexOf(x.role) >= 0) || x.cap === me.cap; })[0];
+    if (t) return dash(t);
+    var p = (d.pending || []).filter(function (x) { return x.cap === me.cap; })[0];
+    if (p) return pending(p);
+    if ((d.staff || []).some(function (r) { return roles.indexOf(r) >= 0; })) return staff(me);
+    none(me);
+  }
+  document.addEventListener('cup:me', go);
+  document.addEventListener('cup:data', go);
+})();
+</script>
+</body>
+</html>
