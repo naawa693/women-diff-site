@@ -9,14 +9,15 @@
 <meta property="og:title" content="Veto des maps · Women Diff Valorant Cup">
 <meta property="og:description" content="Veto des maps en direct.">
 <meta property="og:image" content="https://womendiff.fr/images/og.jpg">
-<link rel="icon" href="/images/favicon.png">
+<link rel="icon" href="/images/favicon-48.png" sizes="48x48"><link rel="apple-touch-icon" href="/images/favicon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/cup/cup.css?v=1796318162">
+<link rel="preload" href="/data/cup.json" as="fetch" crossorigin="anonymous">
+<link rel="stylesheet" href="/cup/cup.css?v=1796318914">
 </head>
 <body>
 <header class="top"><div class="wrap bar">
-  <a class="brand" href="/"><img src="/images/logo.webp" alt=""><span><b>WOMEN <span>DIFF</span></b><small>Valorant Cup</small></span></a>
+  <a class="brand" href="/"><img src="/images/logo-96.webp" alt="" width="40" height="40" decoding="async"><span><b>WOMEN <span>DIFF</span></b><small>Valorant Cup</small></span></a>
   <button class="burger" type="button" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
   <div class="menu" id="menu">
     <nav class="nav" aria-label="Pages du tournoi"><a href="/">Accueil</a><a href="/equipes">Équipes</a><a href="/competition">Compétition</a><a href="/programme">Programme</a><a href="/stats">Stats</a><a href="/reglement">Règlement</a></nav>
@@ -27,14 +28,14 @@
   <div id="vv"><p class="muted">Chargement…</p></div>
 </main>
 <footer><div class="wrap foot">
-  <div><a class="brand" href="/"><img src="/images/logo.webp" alt=""><span><b>WOMEN <span>DIFF</span></b><small>Valorant Cup</small></span></a>
+  <div><a class="brand" href="/"><img src="/images/logo-96.webp" alt="" width="40" height="40" decoding="async"><span><b>WOMEN <span>DIFF</span></b><small>Valorant Cup</small></span></a>
     <p class="muted" style="margin:12px 0 0;max-width:420px">Tournoi Valorant 5v5 open organisé par l'association Women Diff, les 8 et 9 mai 2027, en ligne.</p></div>
   <nav class="flinks" aria-label="Liens"><b>Tournoi</b><a href="/equipes">Équipes</a><a href="/competition">Compétition</a><a href="/programme">Programme</a><a href="/stats">Stats</a></nav>
   <nav class="flinks" aria-label="Infos"><b>Infos</b><a href="/reglement">Règlement</a><a href="/cup/reglement.pdf">Règlement (PDF)</a><a href="/inscription">Inscription</a><a href="/equipe">Mon équipe</a></nav>
   <nav class="flinks" aria-label="Réseaux"><b>Women Diff</b><a data-discord href="https://discord.gg/">Discord du tournoi</a><a href="https://www.twitch.tv/womendiff">Twitch</a><a href="https://womendiff.fr">womendiff.fr</a></nav>
 </div>
 <div class="wrap legal">Tournoi communautaire, non affilié à Riot Games, Inc. ni sponsorisé par Riot Games, Inc. ou VALORANT Esports.</div></footer>
-<script src="/cup/cup.js?v=1796318162"></script>
+<script src="/cup/cup.js?v=1796318914"></script>
 <script>
 (function () {
   var C = window.CUP, esc = C.esc, box = document.getElementById('vv'), mid = new URLSearchParams(location.search).get('m') || '';

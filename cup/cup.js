@@ -117,7 +117,7 @@
         return '<div class="match">' + row(m.a || {}) + row(m.b || {}) + (m.time ? '<div class="t">' + esc(m.time) + '</div>' : '') + '</div>';
       }).join('') + '</div>';
     }).join('') || '<div class="empty" style="width:100%">Le bracket s\'affiche à la fin des poules.</div>';
-    var mvpHtml = c.mvp ? '<div class="mvp"><span class="medal" aria-hidden="true">🏅</span><div><p class="kick" style="margin:0 0 6px">MVP du tournoi</p><h3>' + esc(c.mvp.p) + '</h3><p class="muted" style="margin:4px 0 0">' + esc(c.mvp.team) + (c.mvp.agent ? ' · ' + esc(c.mvp.agent) : '') + '</p></div>' +
+    var mvpHtml = c.mvp ? '<div class="mvp"><span class="medal" aria-hidden="true">🏅</span><div><p class="kick" style="margin:0 0 6px">MVP du tournoi</p><h2 class="mvp-name">' + esc(c.mvp.p) + '</h2><p class="muted" style="margin:4px 0 0">' + esc(c.mvp.team) + (c.mvp.agent ? ' · ' + esc(c.mvp.agent) : '') + '</p></div>' +
       '<div class="nums"><div><b>' + c.mvp.acs + '</b><span>Score moyen</span></div><div><b>' + c.mvp.kd + '</b><span>K/D</span></div><div><b>' + c.mvp.k + '/' + c.mvp.d + '/' + c.mvp.a + '</b><span>K/D/A · ' + c.mvp.maps + ' maps</span></div></div></div>' : '';
     if ($('mvp')) $('mvp').innerHTML = mvpHtml;
     if ($('mvp-top')) { $('mvp-top').hidden = !c.mvp; $('mvp-top-in').innerHTML = mvpHtml; }
@@ -130,9 +130,10 @@
     document.dispatchEvent(new CustomEvent('cup:data'));
   }
 
-  function load() {
-    return fetch('/data/cup.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (c) { if (c) render(c); }).catch(function () {});
+  var lastRaw = '';
+  function load() {      // revalidation légère (/data/* en no-cache : 304 si rien n'a changé) ; pas de re-rendu si identique
+    return fetch('/data/cup.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.text() : null; })
+      .then(function (t) { if (!t || t === lastRaw) return; lastRaw = t; render(JSON.parse(t)); }).catch(function () {});
   }
 
   var burger = document.querySelector('.burger');
@@ -148,8 +149,10 @@
     });
   });
   countdown(); setInterval(countdown, 30000);
-  fetch('/api/cup/me', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : { logged: false }; })
+  fetch('/api/cup/me', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : { logged: false }; })
     .catch(function () { return { logged: false }; })
     .then(function (me) { window.CUP.me = me; header(me); adminLink(); remember(); document.dispatchEvent(new CustomEvent('cup:me')); });
-  load(); setInterval(load, 30000);
+  load();
+  setInterval(function () { if (!document.hidden) load(); }, 30000);           // en pause quand l'onglet est caché
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) load(); });
 })();

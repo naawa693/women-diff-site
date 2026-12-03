@@ -247,3 +247,13 @@ header.top{view-transition-name:cup-header}
 @media (min-width:1061px){.acts{min-width:340px;justify-content:flex-end}.top .nav{justify-content:center}}
 ::view-transition-old(cup-header){display:none}
 ::view-transition-new(cup-header){animation:none}
+.hero-logo{height:auto}
+/* accessibilité clavier : contour visible au focus clavier seulement */
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid #E86BF5;outline-offset:3px;border-radius:10px}
+img{max-width:100%}
+/* stabilité : le contenu chargé en direct ne pousse plus le pied de page à l'écran */
+main{min-height:calc(100vh - 72px)}
+.phead+main{min-height:70vh}
+#view{min-height:60vh}
+@media (min-width:1061px){.top .bar{height:72px}}
+.mvp h2.mvp-name{font:800 clamp(26px,3vw,36px) Poppins,sans-serif}

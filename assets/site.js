@@ -37,7 +37,7 @@
       };
       return '<article class="wd-player" tabindex="0" aria-label="' + esc(p.nom) + (roles.length ? ', ' + esc(roles.join(', ')) : '') + '" style="border-radius: 24px; overflow: hidden; background: #140B20; border: 1px solid #2C1B40">' +
         '<div class="wd-ph" style="position: relative; height: 300px; overflow: hidden; background: #1F1230">' +
-        '<img src="' + esc(p.photo) + '" alt="Photo de profil de ' + esc(p.nom) + '" loading="lazy" style="display: block; width: 100%; height: 100%; object-fit: cover">' +
+        '<img src="' + esc(p.photo) + '" alt="Photo de profil de ' + esc(p.nom) + '" loading="lazy" decoding="async" style="display: block; width: 100%; height: 100%; object-fit: cover">' +
         '<span aria-hidden="true" style="position: absolute; inset: 0; background: linear-gradient(180deg, transparent 55%, rgba(20, 11, 32, 0.95))"></span>' +
         '<span class="wd-num" style="position: absolute; top: 14px; left: 16px; font-family: Poppins, sans-serif; font-weight: 800; font-size: 30px; color: #FFFFFF; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6)">' + num + '</span>' +
         '<div class="wd-ov">' +
@@ -60,7 +60,7 @@
 
     fill('staff', staff.map(function (s) {
       return '<div class="wd-staff" style="display: flex; align-items: center; gap: 16px; padding: 20px 22px; border-radius: 18px; background: #140B20; border: 1px solid #2C1B40; min-width: 0">' +
-        '<img src="' + esc(s.photo) + '" alt="Photo de profil de ' + esc(s.nom) + '" loading="lazy" style="flex: none; width: 64px; height: 64px; border-radius: 50%; object-fit: cover; border: 2px solid #8B3DFF">' +
+        '<img src="' + esc(s.photo) + '" alt="Photo de profil de ' + esc(s.nom) + '" loading="lazy" decoding="async" style="flex: none; width: 64px; height: 64px; border-radius: 50%; object-fit: cover; border: 2px solid #8B3DFF">' +
         '<div style="min-width: 0"><p style="margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: #FFC94A">' + esc(s.role) + '</p>' +
         '<p style="margin: 2px 0 0; font-family: Poppins, sans-serif; font-weight: 600; font-size: 19px; color: #FFFFFF">' + esc(s.nom) + '</p>' +
         (s.discord ? '<p style="margin: 2px 0 0; font-size: 14px; color: #E9B8FF; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Discord : <strong style="color: #FFFFFF">@' + esc(s.discord) + '</strong></p>' : '') +
@@ -70,7 +70,7 @@
     fill('home-team', players.map(function (p, i) {
       var sub = /sub/i.test(p.statut || '');
       return '<a href="/roster" class="wd-pl wd-up wd-d' + Math.min(i + 1, 4) + '">' +
-        '<img src="' + esc(p.photo) + '" alt="Photo de profil de ' + esc(p.nom) + '" loading="lazy">' +
+        '<img src="' + esc(p.photo) + '" alt="Photo de profil de ' + esc(p.nom) + '" loading="lazy" decoding="async">' +
         '<span aria-hidden="true" style="position: absolute; inset: 0; background: linear-gradient(180deg, transparent 45%, rgba(7, 4, 12, 0.92))"></span>' +
         (sub ? '<span style="position: absolute; top: 16px; right: 16px; padding: 4px 12px; border-radius: 999px; background: #8B3DFF; color: #FFFFFF; font-size: 12px; font-weight: 700; letter-spacing: .08em">SUB</span>' : '') +
         '<span style="position: absolute; left: 22px; right: 22px; bottom: 20px; display: flex; flex-direction: column; gap: 2px">' +
@@ -80,7 +80,7 @@
     }).join(''));
 
     fill('avatar-stack', players.concat(staff.slice(0, 1)).slice(0, 5).map(function (p, i) {
-      return '<img src="' + esc(p.photo) + '" alt="" style="width: 40px; height: 40px;' + (i ? ' margin-left: -12px;' : '') + ' border-radius: 50%; object-fit: cover; border: 2px solid #07040C">';
+      return '<img src="' + esc(p.photo) + '" alt="" loading="lazy" decoding="async" style="width: 40px; height: 40px;' + (i ? ' margin-left: -12px;' : '') + ' border-radius: 50%; object-fit: cover; border: 2px solid #07040C">';
     }).join(''));
 
     bind('nb-joueuses', players.length);
@@ -171,7 +171,7 @@
     // Partenaires
     var logos = (pa.logos || []).filter(function (l) { return l.logo || l.nom; });
     var tile = function (l, h, w) {
-      var inner = l.logo ? '<img src="' + esc(l.logo) + '" alt="' + esc(l.nom) + '" style="max-width: 80%; max-height: 70%; object-fit: contain">' : '<span style="color: #FFFFFF; font-weight: 600">' + esc(l.nom) + '</span>';
+      var inner = l.logo ? '<img src="' + esc(l.logo) + '" alt="' + esc(l.nom) + '" loading="lazy" decoding="async" style="max-width: 80%; max-height: 70%; object-fit: contain">' : '<span style="color: #FFFFFF; font-weight: 600">' + esc(l.nom) + '</span>';
       var st = 'height: ' + h + 'px;' + (w ? ' width: ' + w + 'px;' : '') + ' border-radius: 18px; border: 1px solid #2C1B40; background: #140B20; display: flex; align-items: center; justify-content: center; text-decoration: none';
       return l.lien ? '<a href="' + esc(l.lien) + '" target="_blank" rel="noopener" style="' + st + '">' + inner + '</a>' : '<div style="' + st + '">' + inner + '</div>';
     };
