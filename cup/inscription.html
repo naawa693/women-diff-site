@@ -73,7 +73,7 @@
     fetch('/data/cup.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
       var cap = C.me.cap;
       if ((d.pending || []).some(function (p) { return p.cap === cap; })) { location.href = '/equipe?ok=1'; return; }
-      var rej = (d.rejects || []).filter(function (r) { return r.cap === cap && r.at >= sent - 10; })[0];
+      var rej = (d.rejects || []).filter(function (r) { return r.cap === cap && !r.ok && r.kind !== 'roster' && r.at >= sent - 10; })[0];
       if (rej) { document.getElementById('go').disabled = false; return msg(rej.msg, true); }
       if (n < 25) setTimeout(function () { poll(n + 1); }, 4000);
       else msg('C\'est plus long que prévu : regarde tes messages privés Discord ou la page Mon équipe dans quelques minutes.');

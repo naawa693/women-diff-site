@@ -87,13 +87,61 @@
           (t.players || []).map(function (p) { var st = (C.data.stats || []).filter(function (x) { return x.team_id === t.id && x.p === p.split('#')[0]; })[0];
             return '<li><span>' + esc(p) + '</span>' + (st ? '<small class="muted">' + st.k + '/' + st.d + '/' + st.a + ' · ' + st.acs + ' ACS</small>' : '') + '</li>'; }).join('') +
           (t.sub ? '<li><span>' + esc(t.sub) + '</span><small class="muted">remplaçant</small></li>' : '') + '</ul>' +
-          '<p class="muted" style="font-size:14px;margin:12px 0 0">Le capitaine modifie le roster sur Discord, salon 📝・inscriptions → Mon équipe.</p></div>' +
+          rosterTools(t) + '</div>' +
       '</div></div>';
   }
   function pending(p) {
     view.innerHTML = '<div class="card" style="max-width:680px;margin:20px auto;padding:40px 28px;text-align:center">' +
       '<span class="pill wait">En attente de paiement</span><h1 style="font-size:32px;margin:14px 0 8px">' + esc(p.name) + ' [' + esc(p.tag) + ']</h1>' +
-      '<p class="muted" style="margin:0">Ton inscription est enregistrée. Elle sera validée par un admin dès réception des 50 €. Ton espace équipe s\'ouvrira ensuite ici et sur Discord.</p></div>';
+      '<p class="muted" style="margin:0">Ton inscription est enregistrée. Elle sera validée par un admin dès réception des 50 €. Ton espace équipe s\'ouvrira ensuite ici et sur Discord.</p>' +
+      '<div style="text-align:left;margin-top:22px">' + rosterTools(p) + '</div></div>';
+    bindRoster(p);
+  }
+  // ── Modification du roster par le capitaine (tant que les inscriptions sont ouvertes) ──
+  var editing = false, sentAt = 0;
+  var RID = /^.{2,16}#[A-Za-z0-9]{2,5}$/;
+  function rosterTools(t) {
+    var isCap = t.cap && t.cap === C.me.cap;
+    if (!isCap) return '<p class="muted" style="font-size:14px;margin:12px 0 0">Seul le capitaine peut modifier le roster.</p>';
+    if (!C.data.open) return '<p class="muted" style="font-size:14px;margin:12px 0 0">🔒 Inscriptions closes : le roster est figé (règlement, article 4). En cas de force majeure, écris aux admins.</p>';
+    return '<div id="rmsg" role="status" style="min-height:22px;margin:12px 0 0;font-size:14px"></div>' +
+      '<button class="btn btn-ghost" type="button" id="redit" style="margin-top:6px">✏️ Modifier le roster</button><div id="rform" hidden></div>';
+  }
+  function rmsg(txt, bad) { var m = document.getElementById('rmsg'); if (m) { m.textContent = txt; m.style.color = bad ? 'var(--bad)' : 'var(--gold)'; } }
+  function bindRoster(t) {
+    var b = document.getElementById('redit'); if (!b) return;
+    b.onclick = function () {
+      editing = true; b.style.display = 'none';
+      var f = document.getElementById('rform'); f.hidden = false;
+      var pl = (t.players || []).concat(['', '', '', '', '']).slice(0, 5);
+      f.innerHTML = '<div style="display:grid;gap:10px;margin-top:14px">' + pl.map(function (p, i) {
+        return '<label class="f"><span>Joueur ' + (i + 1) + (i === 0 ? ' (capitaine)' : '') + '</span><input class="rp" maxlength="22" autocomplete="off" placeholder="Pseudo#TAG" value="' + esc(p) + '"></label>'; }).join('') +
+        '<label class="f"><span>Remplaçant (facultatif)</span><input id="rsub" maxlength="22" autocomplete="off" placeholder="Pseudo#TAG" value="' + esc(t.sub || '') + '"></label>' +
+        '<div class="cta"><button class="btn btn-main" type="button" id="rsave">Enregistrer</button><button class="btn btn-ghost" type="button" id="rcancel">Annuler</button></div></div>';
+      document.getElementById('rcancel').onclick = function () { editing = false; go(true); };
+      document.getElementById('rsave').onclick = function () {
+        var players = [].map.call(document.querySelectorAll('.rp'), function (x) { return x.value.trim(); }), sub = document.getElementById('rsub').value.trim();
+        var bad = players.concat(sub ? [sub] : []).filter(function (p) { return !RID.test(p); });
+        if (bad.length) return rmsg('Riot ID à corriger (format Pseudo#TAG) : ' + (bad.join(', ') || 'champ vide'), true);
+        var low = players.concat(sub ? [sub] : []).map(function (p) { return p.toLowerCase(); });
+        if (new Set(low).size !== low.length) return rmsg('Un même Riot ID apparaît deux fois.', true);
+        this.disabled = true; rmsg('Envoi…');
+        fetch('/api/cup/roster', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ players: players, sub: sub }) })
+          .then(function (r) { return r.json(); }).then(function (r) {
+            if (!r.ok) { document.getElementById('rsave').disabled = false; return rmsg(r.error, true); }
+            sentAt = Date.now() / 1000; rmsg('Modification envoyée, vérification en cours… (jusqu\'à 1 minute)'); poll(0);
+          }).catch(function () { document.getElementById('rsave').disabled = false; rmsg('Connexion impossible, réessaie.', true); });
+      };
+    };
+  }
+  function poll(n) {
+    fetch('/data/cup.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
+      var r = (d.rejects || []).filter(function (x) { return x.cap === C.me.cap && x.kind === 'roster' && x.at >= sentAt - 10; }).pop();
+      if (r && r.ok) { C.data = d; editing = false; go(true); rmsg('✅ ' + r.msg); return; }
+      if (r) { var s = document.getElementById('rsave'); if (s) s.disabled = false; return rmsg(r.msg, true); }
+      if (n < 25) setTimeout(function () { poll(n + 1); }, 4000);
+      else rmsg('C\'est plus long que prévu : recharge la page dans quelques minutes.');
+    }).catch(function () { setTimeout(function () { poll(n + 1); }, 4000); });
   }
   function none(me) {
     var d = C.data;
@@ -117,14 +165,15 @@
           (t.status === 'paid' ? 'validée' : 'attente') + ' · ' + (t.results || []).length + ' résultat(s)</small></div></a>';
       }).join('') + '</div>';
   }
-  function go() {
+  function go(force) {
+    if (editing && force !== true) return;      // pas de rafraîchissement pendant la modification du roster
     var me = C.me, d = C.data;
     if (!me) return;
     if (!me.logged) return login(ERR[err]);
     if (!d) return;
     var roles = me.roles || [];
     var t = (d.teams || []).filter(function (x) { return (x.role && roles.indexOf(x.role) >= 0) || x.cap === me.cap; })[0];
-    if (t) return dash(t);
+    if (t) { dash(t); return bindRoster(t); }
     var p = (d.pending || []).filter(function (x) { return x.cap === me.cap; })[0];
     if (p) return pending(p);
     if ((d.staff || []).some(function (r) { return roles.indexOf(r) >= 0; })) return staff(me);
