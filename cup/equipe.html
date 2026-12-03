@@ -93,7 +93,7 @@
   function staff(me) {
     var ts = (C.data.teams || []);
     view.innerHTML = '<div class="head"><div><span class="pill ok">Staff</span><h1 style="font-size:36px;margin-top:10px">Vue arbitres</h1>' +
-      '<p>' + ts.length + ' équipe(s) · ' + (C.data.pending || []).length + ' en attente de paiement</p></div><a class="btn btn-main" href="/staff">Gérer le planning et les résultats</a></div>' +
+      '<p>' + ts.length + ' équipe(s) · ' + (C.data.pending || []).length + ' en attente de paiement</p></div><a class="btn btn-main" href="/admin">Ouvrir l\'interface admin</a></div>' +
       '<div class="teams">' + ts.map(function (t) {
         var a = t.channels && t.channels.admin && C.data.guild ? 'https://discord.com/channels/' + C.data.guild + '/' + t.channels.admin : null;
         return '<a class="team" style="text-decoration:none" ' + (a ? 'href="' + a + '"' : '') + '><span class="badge">' + esc(t.tag) + '</span><div><b>' + esc(t.name) + '</b><small>' +
