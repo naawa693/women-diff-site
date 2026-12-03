@@ -2,9 +2,11 @@
 // Règlement 8.2 / 8.3 :
 //  BO1 : bans alternés en commençant par l'équipe A jusqu'à une map ; l'équipe B choisit son côté.
 //  BO3 (pool de 7) : A ban, B ban, A pick (B côté), B pick (A côté), A ban, B ban, map restante = décisive (côté tiré au sort).
-// 2 minutes par choix : passé ce délai, le choix est fait au hasard. Le résultat est envoyé au bot via le webhook.
+// Horaire : le veto ouvre 10 min avant l'heure du match. Les deux capitaines cliquent « prêt » ; à défaut, il démarre
+// tout seul 3 min après l'ouverture. 45 s par choix : passé ce délai, le choix est fait au hasard (fin avant le match).
+// Le résultat est envoyé au bot via le webhook.
 import { readSession, DISCORD_ID } from '../../../cup/lib/session.js';
-const TURN = 120;
+const TURN = 45, OPEN_BEFORE = 600, AUTO_AFTER = 180;
 const out = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 const now = () => Math.floor(Date.now() / 1000);
 const pickRandom = (a) => a[Math.floor(Math.random() * a.length)];
@@ -12,6 +14,16 @@ const pickRandom = (a) => a[Math.floor(Math.random() * a.length)];
 async function capOf(id) {
   const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`wdcup:${id}`));
   return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 20);
+}
+
+function parisEpoch(iso) {        // « 2027-05-08T13:00 » à l'heure de Paris -> timestamp
+  if (!iso || !/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(iso)) return null;
+  const asUtc = Date.parse(iso + ':00Z') / 1000;
+  const f = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', hourCycle: 'h23', year: 'numeric', month: '2-digit',
+    day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(asUtc * 1000));
+  const g = (t) => f.find((x) => x.type === t).value;
+  const shown = Date.parse(`${g('year')}-${g('month')}-${g('day')}T${g('hour')}:${g('minute')}:00Z`) / 1000;
+  return asUtc - (shown - asUtc);
 }
 
 function sequence(format, n) {
@@ -83,7 +95,8 @@ async function context(request, env, mid) {
   if (!m || !m.a || !m.b) return { error: 'Match introuvable ou équipes pas encore connues.' };
   const team = (id) => (cup.teams || []).find((t) => t.id === id) || {};
   const pool = ((cup.adm || {}).pool || []).slice();
-  return { cup, m, A: team(m.a), B: team(m.b), pool };
+  const t0 = parisEpoch(m.time);
+  return { cup, m, A: team(m.a), B: team(m.b), pool, openAt: t0 ? t0 - OPEN_BEFORE : null };
 }
 
 async function load(env, mid) {
@@ -114,6 +127,7 @@ async function notifyBot(env, st) {
 function view(st, ctx, you) {
   return { ok: true, you, now: now(), turn: TURN, match: { id: st.match, format: st.format, round: ctx.m.phase === 'group' ? 'Poule ' + ctx.m.stage : ctx.m.stage, time: ctx.m.time },
     A: { name: ctx.A.name, tag: ctx.A.tag }, B: { name: ctx.B.name, tag: ctx.B.tag },
+    openAt: ctx.openAt, autoAt: ctx.openAt ? ctx.openAt + AUTO_AFTER : null,
     pool: st.pool, seq: st.seq, steps: st.steps, ready: st.ready, started: st.started, turnAt: st.turnAt, done: st.done, result: st.result || null,
     sideMap: !st.done && st.started && st.seq[st.steps.length].type === 'side' ? sideMap(st) : null };
 }
@@ -142,11 +156,15 @@ async function handle(request, env, mid, act) {
         started: null, turnAt: null, done: false, notified: false };
       changed = true;
     }
+    if (!st.started && ctx.openAt && now() >= ctx.openAt + AUTO_AFTER && !st.done) {   // capitaine absent : départ automatique
+      st.started = ctx.openAt + AUTO_AFTER; st.turnAt = st.started; changed = true;
+    }
     if (timeouts(st)) changed = true;
     let err = null;
     if (act) {
       const step = !st.done && st.started ? st.seq[st.steps.length] : null;
-      if (act.action === 'ready' && (you === 'A' || you === 'B') && !st.started) { st.ready[you] = true; changed = true; }
+      if (act.action === 'ready' && ctx.openAt && now() < ctx.openAt) err = 'Le veto n\'est pas encore ouvert (10 minutes avant le match).';
+      else if (act.action === 'ready' && (you === 'A' || you === 'B') && !st.started) { st.ready[you] = true; changed = true; }
       else if (act.action === 'start' && you === 'staff' && !st.started) { st.ready = { A: true, B: true }; changed = true; }
       else if (act.action === 'reset' && you === 'staff') {
         st = { ...st, steps: [], ready: { A: false, B: false }, started: null, turnAt: null, done: false, result: null, notified: false };

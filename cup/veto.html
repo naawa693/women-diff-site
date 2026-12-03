@@ -29,6 +29,9 @@
   var C = window.CUP, esc = C.esc, box = document.getElementById('vv'), mid = new URLSearchParams(location.search).get('m') || '';
   var S = null, skew = 0, busy = false;
   var TYPE = { ban: 'bannit une map', pick: 'choisit une map', side: 'choisit son côté' };
+  function nowS() { return Date.now() / 1000 + skew; }
+  function hm(t) { return new Date(t * 1000).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }); }
+  function mmss(x) { x = Math.max(0, Math.round(x)); return Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0'); }
   function tname(t) { return t === 'A' ? S.A.name : t === 'B' ? S.B.name : ''; }
   function post(body) {
     if (busy) return; busy = true;
@@ -52,7 +55,8 @@
     S.steps.forEach(function (x) { if (x.type !== 'side') st[x.map] = x; });
     var status;
     if (S.done) status = '<span class="pill ok">Veto terminé</span>';
-    else if (!S.started) status = 'En attente des deux capitaines : ' + ['A', 'B'].map(function (t) { return esc(tname(t)) + (S.ready[t] ? ' ✅' : ' ⏳'); }).join(' · ');
+    else if (!S.started && S.openAt && nowS() < S.openAt) status = '🔒 Le veto ouvre à <b style="color:#fff">' + hm(S.openAt) + '</b>, 10 minutes avant le match · dans <span style="color:var(--gold);font-weight:700">' + mmss(S.openAt - nowS()) + '</span>. Reviens sur cette page à ce moment-là.';
+    else if (!S.started) status = (S.autoAt ? 'Départ automatique à <b style="color:#fff">' + hm(S.autoAt) + '</b> (dans ' + mmss(S.autoAt - nowS()) + ') · ' : '') + 'Capitaines prêts : ' + ['A', 'B'].map(function (t) { return esc(tname(t)) + (S.ready[t] ? ' ✅' : ' ⏳'); }).join(' · ');
     else status = '<b style="color:#fff">' + esc(tname(step.team)) + '</b> ' + TYPE[step.type] + (step.type === 'side' ? ' sur <b style="color:#fff">' + esc(S.sideMap) + '</b>' : '') +
       ' · <span style="color:var(--gold);font-weight:700">' + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0') + '</span>' + (mine ? ' · <b style="color:var(--gold)">à toi de jouer</b>' : '');
     var tiles = S.pool.map(function (m) {
@@ -66,7 +70,7 @@
     var res = S.done ? '<div class="card" style="margin-top:22px"><h2 style="font-size:22px;margin-bottom:12px">Maps du match</h2><ul class="roster">' + S.result.map(function (r, i) {
       return '<li><span><b style="color:#fff">Map ' + (i + 1) + ' · ' + esc(r.map) + '</b> <small class="muted">' + (r.by === 'decider' ? 'décisive' : r.by === 'last' ? 'map restante' : 'choix de ' + esc(tname(r.by))) + '</small></span><span>' + esc(tname(r.atk)) + ' commence en attaque</span></li>';
     }).join('') + '</ul></div>' : '';
-    var ready = !S.started && (S.you === 'A' || S.you === 'B') && !S.ready[S.you] ? '<button class="btn btn-main" id="rdy">Je suis prêt</button>' : '';
+    var ready = !S.started && (!S.openAt || nowS() >= S.openAt) && (S.you === 'A' || S.you === 'B') && !S.ready[S.you] ? '<button class="btn btn-main" id="rdy">Je suis prêt</button>' : '';
     var staff = S.you === 'staff' ? '<div class="cta" style="margin-top:16px">' + (!S.started ? '<button class="btn btn-ghost" id="force">Lancer le veto (staff)</button>' : '') + '<button class="btn btn-ghost" id="reset">Recommencer le veto (staff)</button></div>' : '';
     box.innerHTML =
       '<p class="kick">Veto des maps · ' + esc(S.match.round) + ' · ' + esc(S.match.format) + '</p>' +
@@ -80,7 +84,7 @@
     var f = document.getElementById('force'); if (f) f.onclick = function () { if (confirm('Lancer le veto sans attendre les capitaines ?')) post({ action: 'start' }); };
     var z = document.getElementById('reset'); if (z) z.onclick = function () { if (confirm('Effacer tout le veto et recommencer ?')) post({ action: 'reset' }); };
   }
-  if (!mid) box.innerHTML = '<div class="empty">Aucun match indiqué.</div>'; else { load(); setInterval(load, 2500); setInterval(function () { if (S && S.started && !S.done) render(); }, 1000); }
+  if (!mid) box.innerHTML = '<div class="empty">Aucun match indiqué.</div>'; else { load(); setInterval(load, 2500); setInterval(function () { if (S && !S.done) render(); }, 1000); }
 })();
 </script>
 </body>

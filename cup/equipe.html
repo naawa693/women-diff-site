@@ -56,7 +56,7 @@
       ? '<p class="kick" style="margin:0">Prochain match · ' + esc(next.round || '') + '</p><div class="vs"><b>' + esc(t.name) + '</b><span>VS</span><b>' + esc(next.a === t.name ? next.b : next.a) + '</b></div><p style="margin:0">' + esc(next.time || 'Horaire à venir') + (next.format ? ' · ' + esc(next.format) : '') + '</p>' +
         (next.maps ? '<p style="margin:10px 0 0">🗺️ ' + next.maps.map(esc).join(' · ') + '</p>' : '') +
         '<p class="muted" style="margin:10px 0 0;font-size:14px">' + (next.a === t.name ? 'Ton équipe est l\'équipe A : ton capitaine crée la partie personnalisée et invite l\'adversaire.' : 'Ton équipe est l\'équipe B : le capitaine adverse crée la partie et vous invite.') + '</p>' +
-        (next.id ? '<a class="btn btn-main" style="margin-top:16px" href="/veto?m=' + encodeURIComponent(next.id) + '">🗺️ ' + (next.maps ? 'Voir le veto' : 'Veto des maps') + '</a>' : '')
+        (next.id ? '<a class="btn btn-main" style="margin-top:16px" href="/veto?m=' + encodeURIComponent(next.id) + '">🗺️ ' + (next.maps ? 'Voir le veto' : 'Veto des maps') + '</a>' + (next.maps ? '' : '<p class="muted" style="margin:10px 0 0;font-size:14px">Le veto ouvre 10 minutes avant le match. Le capitaine doit être connecté : sinon il démarre seul 3 minutes après et les choix sont faits au hasard.</p>') : '')
       : '<p class="kick" style="margin:0">Prochain match</p><h2 style="font-size:24px;margin-top:10px">Pas encore programmé</h2><p class="muted" style="margin:8px 0 0">Le planning des poules est publié après la clôture des inscriptions (2 mai). Il s\'affichera ici.</p>';
     var res = (t.results || []).map(function (r) { return '<li><span>vs ' + esc(r.opp) + '</span><b>' + esc(r.score) + '</b></li>'; }).join('');
     var ch = t.channels || {};
