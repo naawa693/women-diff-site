@@ -1,0 +1,21 @@
+{
+ "name": "Women Diff Valorant Cup",
+ "dates": "samedi 8 et dimanche 9 mai 2027",
+ "fee": 50,
+ "slots": 32,
+ "open": false,
+ "prize": {
+  "total": 1350,
+  "split": [
+   700,
+   400,
+   250
+  ]
+ },
+ "teams": [],
+ "waitlist": 0,
+ "groups": [],
+ "bracket": [],
+ "discord": "https://discord.gg/r9ARsWQ5x3",
+ "updated": 1796292416
+}
