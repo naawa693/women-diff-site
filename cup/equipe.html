@@ -156,7 +156,7 @@
     view.innerHTML = '<div class="card" style="max-width:680px;margin:20px auto;padding:40px 28px;text-align:center">' +
       '<h1 style="font-size:30px">Salut ' + esc(me.name) + ' !</h1>' +
       (me.member
-        ? '<p class="muted" style="margin:12px 0 24px">Tu n\'es dans aucune équipe du tournoi pour l\'instant. Ton capitaine doit t\'ajouter depuis son salon 💬・admin, ou inscris ton équipe.</p>'
+        ? '<p class="muted" style="margin:12px 0 24px">Tu n\'es dans aucune équipe du tournoi pour l\'instant. Ton capitaine doit t\'ajouter dans le salon 👥・mon-équipe de votre espace sur Discord, ou inscris ton équipe.</p>'
         : '<p class="muted" style="margin:12px 0 24px">Ce compte Discord n\'est pas encore sur le serveur du tournoi. Rejoins-le pour inscrire ou retrouver ton équipe.</p>') +
       '<div class="cta" style="justify-content:center"><a class="btn btn-main" href="/inscription">Inscrire mon équipe</a><a class="btn btn-ghost" href="' + esc((d && d.discord) || '/') + '">Ouvrir le Discord</a>' +
       '<a class="btn btn-ghost" href="/auth/login">Actualiser mes rôles</a></div>' +
@@ -180,7 +180,7 @@
     if (!me.logged) return login(ERR[err]);
     if (!d) return;
     var roles = me.roles || [];
-    var t = (d.teams || []).filter(function (x) { return (x.role && roles.indexOf(x.role) >= 0) || x.cap === me.cap; })[0];
+    var t = (d.teams || []).filter(function (x) { return x.cap === me.cap || (x.mh || []).indexOf(me.cap) >= 0 || (x.role && roles.indexOf(x.role) >= 0); })[0];
     if (t) { dash(t); return bindRoster(t); }
     var p = (d.pending || []).filter(function (x) { return x.cap === me.cap; })[0];
     if (p) return pending(p);
