@@ -184,8 +184,7 @@
     if (t) { dash(t); return bindRoster(t); }
     var p = (d.pending || []).filter(function (x) { return x.cap === me.cap; })[0];
     if (p) return pending(p);
-    if ((d.staff || []).some(function (r) { return roles.indexOf(r) >= 0; })) return staff(me);
-    none(me);
+    none(me);      // staff compris : un admin peut aussi inscrire sa propre équipe
   }
   document.addEventListener('cup:me', go);
   document.addEventListener('cup:data', go);
