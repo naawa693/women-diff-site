@@ -125,3 +125,11 @@ label.chk{display:flex;gap:10px;align-items:flex-start;margin-top:18px;font-size
 @media (max-width:640px){.mvp{grid-template-columns:1fr}}
 .mvp .medal{font-size:54px;line-height:1}.mvp h3{font:800 clamp(26px,3vw,36px) Poppins}.mvp .nums{display:flex;gap:22px;flex-wrap:wrap}
 .mvp .nums b{display:block;font:800 26px Poppins;color:#fff}.mvp .nums span{font-size:13px;color:var(--mut)}
+/* espace staff */
+select.in,input.in{min-height:40px;padding:6px 10px;border-radius:10px;border:1px solid #3A2652;background:#0D0716;color:#fff;font:15px Inter,sans-serif;max-width:100%}
+.groups select.in{width:100%}
+table.adm td{vertical-align:middle;white-space:nowrap}table.adm .sc input{width:48px;text-align:center}
+.x{width:36px;height:36px;border-radius:10px;border:1px solid #3A2652;background:transparent;color:var(--mut);cursor:pointer}.x:hover{color:var(--bad);border-color:var(--bad)}
+.tabs button[aria-selected="false"]{background:var(--card)}
+.savebar{position:fixed;left:0;right:0;bottom:0;z-index:40;background:rgba(13,8,23,.96);border-top:1px solid #4A2F6B;backdrop-filter:blur(10px)}
+.savebar .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:72px;flex-wrap:wrap}
