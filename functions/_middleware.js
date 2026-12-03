@@ -13,8 +13,8 @@ export async function onRequest({ request, next, env }) {
     url.protocol = 'https:';
     return Response.redirect(url.toString(), 301);
   }
-  // l'ancienne page /tournoi bascule vers la plateforme une fois la connexion Discord configurée
-  if (host === MAIN && env.SESSION_SECRET && (url.pathname === '/tournoi' || url.pathname === '/tournoi.html')) {
+  // l'ancienne page /tournoi renvoie vers la plateforme du tournoi
+  if (host === MAIN && (url.pathname === '/tournoi' || url.pathname === '/tournoi.html')) {
     return Response.redirect(`https://${CUP}/`, 301);
   }
   if (host === CUP) {
