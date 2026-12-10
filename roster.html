@@ -72,6 +72,19 @@ html{scroll-behavior:smooth}*{box-sizing:border-box}img{max-width:100%}
 .wd-faq summary::-webkit-details-marker{display:none}.wd-faq .wd-faq-sign::before{content:"+"}.wd-faq[open] .wd-faq-sign::before{content:"−"}
 [hidden]{display:none !important}
 @media (max-width:640px){nav[aria-label="Navigation principale"]>div{gap:2px 16px !important;font-size:14px !important}}
+.wd-org{min-height:900px}
+.wd-tier{position:relative;padding-top:64px;display:flex;flex-direction:column;align-items:center}
+.wd-tier::before{content:"";position:absolute;top:6px;left:50%;width:2px;height:40px;margin-left:-1px;background:linear-gradient(#8B3DFF,#E86BF5);border-radius:2px}
+.wd-tier.wd-tier-first{padding-top:0}.wd-tier.wd-tier-first::before{display:none}
+.wd-tier-lbl{margin:0 0 22px;padding:8px 20px;border-radius:999px;background:#140B20;border:1px solid #3A2456;font:600 12px/1 Inter,sans-serif;letter-spacing:.24em;text-transform:uppercase;color:#FFC94A}
+.wd-tier-row{display:flex;flex-wrap:wrap;justify-content:center;gap:20px;width:100%}
+.wd-tier-row>.wd-player{flex:0 1 220px;min-width:200px}
+.wd-org-staff{flex:0 1 220px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:24px 18px;border-radius:20px;background:#140B20;border:1px solid #2C1B40}
+.wd-org-staff img{width:84px;height:84px;border-radius:50%;object-fit:cover;border:2px solid #8B3DFF;margin-bottom:10px}
+.wd-org-role{margin:0;font-size:12px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:#FFC94A}
+.wd-org-name{margin:0;font-family:Poppins,sans-serif;font-weight:700;font-size:20px;color:#FFFFFF}
+.wd-org-dc{margin:0;font-size:14px;color:#E9B8FF;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:520px){.wd-tier-row>.wd-player,.wd-org-staff{flex-basis:100%}}
 </style>
 <style id="wd-anim">
 [data-render="players"],[data-render="home-team"]{min-height:380px}[data-render="staff"]{min-height:110px}
@@ -111,19 +124,12 @@ body>div>header{view-transition-name:wd-header}
 <div style="max-width: 1240px; margin: 0 auto; padding: 96px 24px 48px; box-sizing: border-box">
 <p style="margin: 0 0 14px; font-size: 13px; font-weight: 600; letter-spacing: 0.32em; text-transform: uppercase; color: #FFC94A" class="wd-up">Roster</p>
 <h1 class="wd-up wd-d1" style="margin: 0 0 20px; font-family: Poppins, sans-serif; font-weight: 800; font-size: clamp(40px, 5.6vw, 72px); line-height: 1.04; color: #FFFFFF">L'équipe <span class="wd-grad" style="color: #E86BF5">Women Diff</span></h1>
-<p style="margin: 0; max-width: 640px; font-size: 19px; color: #CFC3E0">Les joueuses validées de Women Diff et le staff qui les accompagne au quotidien. Retrouve-les sur Discord.</p>
+<p style="margin: 0; max-width: 640px; font-size: 19px; color: #CFC3E0">L'organisation de Women Diff : la direction, le staff, notre line-up et nos remplaçantes. Survole une carte pour voir le profil.</p>
 </div>
 </section>
 
-<section style="max-width: 1240px; margin: 0 auto; padding: 8px 24px 72px; box-sizing: border-box">
-<div data-render="players" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px"></div>
-</section>
-
-<section style="background: #0B0613; border-top: 1px solid #241634">
-<div style="max-width: 1240px; margin: 0 auto; padding: 80px 24px 96px; box-sizing: border-box">
-<h2 style="margin: 0 0 28px; font-family: Poppins, sans-serif; font-weight: 700; font-size: 32px; color: #FFFFFF">Le staff</h2>
-<div data-render="staff" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px"></div>
-</div>
+<section style="max-width: 1240px; margin: 0 auto; padding: 8px 24px 96px; box-sizing: border-box">
+<div data-render="org" class="wd-org"></div>
 </section>
 
 <footer class="wd-foot" style="width: 100%; background: #05030A; border-top: 1px solid #241634; font-family: Inter, system-ui, sans-serif; color: #B4A6C8">
@@ -162,6 +168,6 @@ body>div>header{view-transition-name:wd-header}
 </div>
 </footer>
 </div>
-<script src="/assets/site.js?v=b415c1a0" defer></script>
+<script src="/assets/site.js?v=f461188b" defer></script>
 </body>
 </html>

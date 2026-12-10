@@ -20,13 +20,22 @@
   function roster(r) {
     var players = (r.joueuses || []).filter(function (p) { return p.nom; });
     var staff = (r.staff || []).filter(function (p) { return p.nom; });
-    var tit = 0;
-
-    fill('players', players.map(function (p) {
+    var ROLE_COL = { duelliste: '#FF7A9A', initiat: '#5EE6A8', smoke: '#B79BFF', contr: '#B79BFF', sentinel: '#6FB8FF', flex: '#7FE3F0' };
+    var roleCol = function (r) {
+      var k = String(r).toLowerCase();
+      for (var key in ROLE_COL) if (k.indexOf(key) === 0) return ROLE_COL[key];
+      return '#E9B8FF';
+    };
+    var card = function (p) {
       var sub = /sub/i.test(p.statut || '');
-      var num = sub ? 'SUB' : String(++tit).padStart(2, '0');
       var roles = String(p.role || '').split(/[\/,·]/).map(function (r) { return r.trim(); }).filter(Boolean);
+      var game = roles.filter(function (r) { return r !== 'IGL'; });
       if (p.igl && roles.indexOf('IGL') < 0) roles.push('IGL');
+      var badge = '<span class="wd-num wd-badges">' +
+        (game.length ? game.map(function (r) {
+          return '<span class="wd-badge" style="--c:' + roleCol(r) + '">' + esc(r) + '</span>';
+        }).join('') : '<span class="wd-badge">' + (sub ? 'Sub' : 'Joueuse') + '</span>') +
+        (roles.indexOf('IGL') >= 0 ? '<span class="wd-badge wd-badge-igl">IGL</span>' : '') + '</span>';
       var tracker = /^https?:\/\//i.test(p.tracker || '') ? p.tracker : '';
       var vlr = /^https?:\/\/(www\.)?vlr\.gg\//i.test(p.vlr || '') ? p.vlr : '';
       var xurl = /^https?:\/\/(www\.)?(x|twitter)\.com\//i.test(p.x || '') ? p.x : '';
@@ -39,7 +48,7 @@
         '<div class="wd-ph" style="position: relative; height: 300px; overflow: hidden; background: #1F1230">' +
         '<img src="' + esc(p.photo) + '" alt="Photo de profil de ' + esc(p.nom) + '" loading="lazy" decoding="async" style="display: block; width: 100%; height: 100%; object-fit: cover">' +
         '<span aria-hidden="true" style="position: absolute; inset: 0; background: linear-gradient(180deg, transparent 55%, rgba(20, 11, 32, 0.95))"></span>' +
-        '<span class="wd-num" style="position: absolute; top: 14px; left: 16px; font-family: Poppins, sans-serif; font-weight: 800; font-size: 30px; color: #FFFFFF; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6)">' + num + '</span>' +
+        badge +
         '<div class="wd-ov">' +
         '<p class="wd-ov-lbl">' + (roles.length > 1 ? 'Rôles' : 'Rôle') + '</p>' +
         (roles.length ? '<div class="wd-chips">' + roles.map(chip).join('') + '</div>' : '<p class="wd-ov-none">Non renseigné</p>') +
@@ -52,11 +61,35 @@
         (p.discord ? '<div style="display: flex; align-items: center; gap: 10px; min-width: 0; padding: 10px 12px; border-radius: 12px; background: #1F1230; border: 1px solid #2C1B40">' + DISCORD_SVG +
           '<span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; font-weight: 600; color: #FFFFFF">@' + esc(p.discord) + '</span></div>' : '') +
         '</div></article>';
-    }).join('') +
-      '<a href="/recrutement" class="wd-player" style="min-height: 420px; border-radius: 24px; border: 1px dashed #8B3DFF; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; text-align: center; text-decoration: none; color: #E9B8FF">' +
+    };
+    var joinCard = '<a href="/recrutement" class="wd-player" style="min-height: 420px; border-radius: 24px; border: 1px dashed #8B3DFF; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; text-align: center; text-decoration: none; color: #E9B8FF">' +
       '<span style="font-family: Poppins, sans-serif; font-weight: 800; font-size: 40px; color: #E86BF5">+</span>' +
       '<span style="font-family: Poppins, sans-serif; font-weight: 700; font-size: 20px; color: #FFFFFF">Ta place est ici</span>' +
-      '<span style="font-size: 15px; color: #CFC3E0">On recrute : découvre les profils recherchés →</span></a>');
+      '<span style="font-size: 15px; color: #CFC3E0">On recrute : découvre les profils recherchés →</span></a>';
+
+    fill('players', players.map(card).join('') + joinCard);
+
+    /* Organigramme (page Roster) : Direction → Staff → Line-up → Remplaçantes */
+    var staffCard = function (s) {
+      return '<div class="wd-staff wd-org-staff">' +
+        '<img src="' + esc(s.photo) + '" alt="Photo de profil de ' + esc(s.nom) + '" loading="lazy" decoding="async">' +
+        '<p class="wd-org-role">' + esc(s.role) + '</p>' +
+        '<p class="wd-org-name">' + esc(s.nom) + '</p>' +
+        (s.discord ? '<p class="wd-org-dc">@' + esc(s.discord) + '</p>' : '') + '</div>';
+    };
+    var tier = function (label, html, first) {
+      return html ? '<div class="wd-tier' + (first ? ' wd-tier-first' : '') + '"><p class="wd-tier-lbl">' + label + '</p>' +
+        '<div class="wd-tier-row">' + html + '</div></div>' : '';
+    };
+    var isSub = function (p) { return /sub/i.test(p.statut || ''); };
+    var ceo = staff.filter(function (s) { return /ceo|fondat|présid/i.test(s.role || ''); });
+    var rest = staff.filter(function (s) { return ceo.indexOf(s) < 0; });
+    var t = [];
+    t.push(tier('Direction', ceo.map(staffCard).join(''), true));
+    t.push(tier('Management &amp; coaching', rest.map(staffCard).join(''), !ceo.length));
+    t.push(tier('Line-up', players.filter(function (p) { return !isSub(p); }).map(card).join('')));
+    t.push(tier('Remplaçantes', players.filter(isSub).map(card).join('') + joinCard));
+    fill('org', t.join(''));
 
     fill('staff', staff.map(function (s) {
       return '<div class="wd-staff" style="display: flex; align-items: center; gap: 16px; padding: 20px 22px; border-radius: 18px; background: #140B20; border: 1px solid #2C1B40; min-width: 0">' +
@@ -91,7 +124,7 @@
   /* Survol d'une carte du Roster : la photo se floute et le profil (rôles, tracker) apparaît.
      Sur téléphone (pas de survol) : un appui sur la carte affiche/masque le profil. */
   function playerHover() {
-    var grid = document.querySelector('[data-render="players"]');
+    var grid = document.querySelector('[data-render="org"], [data-render="players"]');
     if (!grid || document.getElementById('wd-hover-css')) return;
     var css = document.createElement('style');
     css.id = 'wd-hover-css';
@@ -108,6 +141,9 @@
       '.wd-chip{padding:6px 12px;border-radius:999px;background:rgba(42,24,64,.85);border:1px solid #6B4A95;color:#FFFFFF;font-size:14px;font-weight:600}' +
       '.wd-chip-gold{background:rgba(255,201,74,.16);border-color:#FFC94A;color:#FFC94A}' +
       '.wd-ov-none{margin:0;color:#CFC3E0;font-size:14px}' +
+      '.wd-badges{position:absolute;top:14px;left:14px;right:14px;display:flex;flex-wrap:wrap;gap:6px}' +
+      '.wd-badge{--c:#E9B8FF;padding:5px 11px;border-radius:999px;background:rgba(10,6,18,.72);border:1px solid var(--c);color:var(--c);font:700 12px/1.2 Poppins,sans-serif;letter-spacing:.08em;text-transform:uppercase;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}' +
+      '.wd-badge-igl{--c:#FFC94A;background:rgba(255,201,74,.18)}' +
       '.wd-ov-btn{display:flex;align-items:center;justify-content:center;min-height:46px;margin-top:6px;border-radius:999px;background:linear-gradient(135deg,#8B3DFF,#E13CF0);color:#FFFFFF !important;font-weight:600;text-decoration:none;box-shadow:0 10px 26px rgba(139,61,255,.45)}' +
       '.wd-ov-btn:hover{filter:brightness(1.12)}' +
       '.wd-ov-vlr{margin-top:0;background:rgba(14,8,24,.75);border:1px solid #E86BF5;box-shadow:none}' +
