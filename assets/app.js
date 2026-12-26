@@ -32,7 +32,7 @@ function save() {
   saveT = setTimeout(async () => {
     try {
       const r = await fetch("/api/data/state", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ state: S }) });
-      if (r.status === 401) return showLogin(true);
+      if (r.status === 401) return showLogin("login");
       sync(r.ok ? "" : "err");
     } catch (e) { sync("err"); }
   }, 700);
@@ -40,34 +40,62 @@ function save() {
 const commit = () => { save(); render(); };
 
 /* ───────── connexion ───────── */
-let setupMode = false;
+let mode = "login";      // login | setup | invite
+const inviteTk = new URLSearchParams(location.search).get("invitation");
 async function boot() {
   const st = await fetch("/api/auth/status").then((r) => r.json()).catch(() => ({}));
-  if (!st.logged) return showLogin(st.setup);
+  if (inviteTk && !st.logged) return showInvite();
+  if (!st.logged) return showLogin(st.setup ? "login" : "setup");
+  if (inviteTk) history.replaceState(null, "", "/" + location.hash);
   const d = await fetch("/api/data/state").then((r) => r.json());
   S = Object.assign(structuredClone(EMPTY), d.state || {});
+  $("#me").textContent = st.name || "";
   $("#login").hidden = true; $("#app").hidden = false;
   view = location.hash.slice(1) || "dashboard";
   buildNav(); render();
 }
-function showLogin(isSetup) {
-  setupMode = !isSetup;
+function showLogin(m, name) {
+  mode = m;
   $("#app").hidden = true; $("#login").hidden = false;
-  $("#pw2").hidden = !setupMode;
-  $("#login-hint").textContent = setupMode ? "Première connexion : choisis ton mot de passe (8 caractères minimum)" : "Entre ton mot de passe";
-  $("#login-btn").textContent = setupMode ? "Créer mon planner" : "Entrer";
-  $("#pw").autocomplete = setupMode ? "new-password" : "current-password";
+  $("#pw2").hidden = m === "login"; $("#nm").hidden = m === "invite";
+  $("#nm").required = m !== "invite";
+  $("#login-hint").textContent = m === "setup" ? "Crée le premier compte : ton prénom et un mot de passe (8 caractères minimum)"
+    : m === "invite" ? `Bienvenue ${name} 💜 Choisis ton mot de passe (8 caractères minimum)` : "Connecte-toi avec ton prénom et ton mot de passe";
+  $("#login-btn").textContent = m === "login" ? "Entrer" : "Créer mon planner";
+  $("#pw").autocomplete = m === "login" ? "current-password" : "new-password";
+}
+async function showInvite() {
+  const r = await fetch("/api/auth/invite?t=" + encodeURIComponent(inviteTk)), d = await r.json().catch(() => ({}));
+  if (!r.ok) { history.replaceState(null, "", "/"); showLogin("login"); $("#login-err").textContent = d.error || "Invitation invalide"; return; }
+  showLogin("invite", d.name);
 }
 $("#login-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const pw = $("#pw").value, err = $("#login-err");
-  if (setupMode && pw !== $("#pw2").value) return (err.textContent = "Les deux mots de passe sont différents");
-  const r = await fetch(setupMode ? "/api/auth/setup" : "/api/auth/login",
-    { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: pw }) });
+  if (mode !== "login" && pw !== $("#pw2").value) return (err.textContent = "Les deux mots de passe sont différents");
+  const url = { login: "/api/auth/login", setup: "/api/auth/setup", invite: "/api/auth/accept" }[mode];
+  const body = mode === "invite" ? { invite: inviteTk, password: pw } : { name: $("#nm").value.trim(), password: pw };
+  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) return (err.textContent = d.error || "Erreur");
-  err.textContent = ""; $("#pw").value = $("#pw2").value = ""; boot();
+  err.textContent = ""; $("#pw").value = $("#pw2").value = "";
+  if (mode === "invite") history.replaceState(null, "", "/");
+  boot();
 });
+$("#invite").onclick = () => {
+  $("#modal-card").innerHTML = `<h3>Inviter quelqu'un</h3><p class="muted" style="margin:0">Crée un compte séparé : la personne aura son propre planner et choisira son mot de passe en ouvrant le lien.</p>
+    <label>Prénom<input id="iv-n" placeholder="Ex : Marie"></label><div id="iv-r"></div>
+    <div class="row" style="justify-content:flex-end"><button class="btn" id="iv-x">Fermer</button><button class="btn primary" id="iv-ok">Créer le lien</button></div>`;
+  $("#modal").hidden = false; $("#iv-n").focus();
+  $("#iv-x").onclick = closeModal;
+  $("#iv-ok").onclick = async () => {
+    const r = await fetch("/api/auth/invite", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: $("#iv-n").value }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) return ($("#iv-r").innerHTML = `<p class="err">${esc(d.error || "Erreur")}</p>`);
+    $("#iv-r").innerHTML = `<label>Lien à lui envoyer (valable une seule fois)<input id="iv-l" readonly value="${esc(d.link)}"></label><button class="btn small" id="iv-c">Copier le lien</button>`;
+    $("#iv-c").onclick = async () => { try { await navigator.clipboard.writeText(d.link); $("#iv-c").textContent = "Copié ✓"; } catch (e) { $("#iv-l").select(); } };
+  };
+};
 $("#logout").onclick = async () => { await fetch("/api/auth/logout", { method: "POST" }); location.reload(); };
 
 

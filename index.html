@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/app.css?v=1">
+<link rel="stylesheet" href="/assets/app.css?v=2">
 </head>
 <body>
 <div id="login" class="login" hidden>
@@ -16,6 +16,7 @@
     <div class="brand-dot"></div>
     <h1>Mon année <span>2027</span></h1>
     <p id="login-hint">Entre ton mot de passe</p>
+    <input type="text" id="nm" autocomplete="username" placeholder="Prénom" required>
     <input type="password" id="pw" autocomplete="current-password" placeholder="Mot de passe" required minlength="8">
     <input type="password" id="pw2" autocomplete="new-password" placeholder="Confirme le mot de passe" hidden>
     <button class="btn primary" type="submit" id="login-btn">Entrer</button>
@@ -29,14 +30,16 @@
     <nav id="nav"></nav>
     <div class="side-foot">
       <span class="sync" id="sync">●</span>
-      <button class="link" id="logout">Se déconnecter</button>
+      <span id="me" style="flex:1;margin-left:8px;font-weight:600"></span>
+      <button class="link" id="invite" title="Créer un compte pour quelqu'un">+ Inviter</button>
     </div>
+    <div class="side-foot" style="padding-top:2px"><span></span><button class="link" id="logout">Se déconnecter</button></div>
   </aside>
   <button class="burger" id="burger" aria-label="Menu">☰</button>
   <main class="main" id="main"></main>
 </div>
 
 <div class="modal" id="modal" hidden><div class="glass modal-card" id="modal-card"></div></div>
-<script src="/assets/app.js?v=1" defer></script>
+<script src="/assets/app.js?v=2" defer></script>
 </body>
 </html>
