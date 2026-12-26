@@ -23,6 +23,7 @@ export async function db(env) {
     D.prepare("CREATE TABLE IF NOT EXISTS planner_users (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE COLLATE NOCASE, salt TEXT, hash TEXT, invite TEXT)"),
     D.prepare("CREATE TABLE IF NOT EXISTS planner_data (k TEXT PRIMARY KEY, v TEXT, updated INTEGER)"),
     D.prepare("CREATE TABLE IF NOT EXISTS planner_tries (ip TEXT, at INTEGER)"),
+    D.prepare("CREATE TABLE IF NOT EXISTS planner_photos (id TEXT PRIMARY KEY, uid INTEGER, mime TEXT, data TEXT, at INTEGER)"),
   ]);
   // ancien compte unique → compte « Gregory » (id 1), ses données suivent
   if (!(await D.prepare("SELECT 1 FROM planner_users LIMIT 1").first())) {

@@ -16,7 +16,7 @@ const toMin = (t) => { const [h, m] = t.split(":").map(Number); return h * 60 + 
 const fromMin = (m) => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
 const today = () => iso(new Date());
 const CATS = { travail: ["Travail", "var(--work)"], famille: ["Famille", "var(--fam)"], sport: ["Sport", "var(--sport)"],
-  objectifs: ["Objectifs", "var(--goal)"], moi: ["Moi", "var(--me)"] };
+  objectifs: ["Objectifs", "var(--goal)"], moi: ["Moi", "var(--me)"], cours: ["Cours", "#a9c8ff"] };
 const MOODS = [["Difficile", "#6b5b95"], ["Bof", "#8e7cc3"], ["Correct", "#c9a0ff"], ["Bien", "#f7b6c2"], ["Génial", "#f5c76b"]];
 const WHEEL = ["Santé", "Travail", "Argent", "Amour", "Famille", "Amis", "Loisirs", "Développement perso"];
 
@@ -52,7 +52,7 @@ async function boot() {
   $("#me").textContent = st.name || "";
   $("#login").hidden = true; $("#app").hidden = false;
   view = location.hash.slice(1) || "dashboard";
-  if (location.hash.startsWith("#import=")) { await importCours(); view = S.cours ? "cours" : "dashboard"; }
+  if (location.hash.startsWith("#import=")) { await importCours(); view = location.hash.slice(1) || "dashboard"; }
   buildNav(); render();
 }
 function showLogin(m, name) {
@@ -242,6 +242,7 @@ function editEvent(ev) {
   $("#modal-card").innerHTML = `<h3>${isNew ? "Nouveau rendez-vous" : "Rendez-vous"}</h3>
     <label>Titre<input id="e-t" value="${esc(ev.title)}"></label>
     <label>Date<input id="e-d" type="date" value="${ev.date}"></label>
+    <label>Lieu<input id="e-p" value="${esc(ev.place || "")}" placeholder="Facultatif"></label>${ev.note ? `<p class="muted" style="margin:0;font-size:13px">${esc(ev.note)}</p>` : ""}
     <div class="row"><label style="flex:1">Début<input id="e-s" type="time" value="${ev.start}"></label><label style="flex:1">Fin<input id="e-e" type="time" value="${ev.end}"></label></div>
     <label>Catégorie<select id="e-c">${Object.entries(CATS).map(([k, [l]]) => `<option value="${k}" ${k === ev.cat ? "selected" : ""}>${l}</option>`).join("")}</select></label>
     <div class="row" style="justify-content:space-between;margin-top:6px">${isNew ? "<span></span>" : '<button class="btn" id="e-del">Supprimer</button>'}
@@ -249,7 +250,7 @@ function editEvent(ev) {
   $("#modal").hidden = false; $("#e-t").focus();
   $("#e-x").onclick = closeModal;
   $("#e-ok").onclick = () => {
-    Object.assign(ev, { title: $("#e-t").value.trim() || "Sans titre", date: $("#e-d").value, start: $("#e-s").value, end: $("#e-e").value, cat: $("#e-c").value });
+    Object.assign(ev, { title: $("#e-t").value.trim() || "Sans titre", place: $("#e-p").value.trim(), date: $("#e-d").value, start: $("#e-s").value, end: $("#e-e").value, cat: $("#e-c").value });
     if (toMin(ev.end) <= toMin(ev.start)) ev.end = fromMin(Math.min(toMin(ev.start) + 60, 1439));
     if (isNew) S.events.push(ev); closeModal(); commit();
   };
@@ -266,7 +267,7 @@ function renderWeek() {
   const end = addDays(weekStart, 6);
   const range = `${weekStart.getDate()} ${weekStart.getMonth() !== end.getMonth() ? MC[weekStart.getMonth()] + " " : ""}– ${end.getDate()} ${MOIS[end.getMonth()]} ${end.getFullYear()}`;
   $("#main").innerHTML = head("Ma semaine", "Glisse un rendez-vous pour le déplacer, clique pour le modifier",
-    `<div class="row"><button class="btn" id="wp">‹</button><button class="btn" id="wt">Aujourd'hui</button><button class="btn" id="wn">›</button><button class="btn primary" id="wa">+ Rendez-vous</button></div>`) +
+    `<div class="row"><button class="btn" id="wp">‹</button><button class="btn" id="wt">Aujourd'hui</button><button class="btn" id="wn">›</button><button class="btn" id="wics" title="Importer un emploi du temps (.ics)">⇪ .ics</button><button class="btn primary" id="wa">+ Rendez-vous</button></div>`) +
     quickBar() + `<h2 style="margin:0 0 10px">${range}</h2>
     <div class="cats">${Object.values(CATS).map(([l, c]) => `<span class="pill" style="background:${c}">${l}</span>`).join("")}</div>
     <div class="glass week"><div class="wk"><div></div>${days.map((d, i) => `<div class="dh ${iso(d) === t ? "today" : ""}">${JC[i]}<b>${d.getDate()}</b></div>`).join("")}
@@ -281,6 +282,8 @@ function renderWeek() {
   $("#wn").onclick = () => { weekStart = addDays(weekStart, 7); render(); };
   $("#wt").onclick = () => { weekStart = monday(new Date()); render(); };
   $("#wa").onclick = () => editEvent();
+  $("#wics").onclick = () => { const inp = document.createElement("input"); inp.type = "file"; inp.accept = ".ics,text/calendar";
+    inp.onchange = async () => { const f = inp.files[0]; if (!f) return; const n = mergeEvents(parseICS(await f.text())); toast(`📅 ${n} cours importé(s) ou mis à jour`); commit(); }; inp.click(); };
   $(".wk").addEventListener("dblclick", (e) => {
     const col = e.target.closest(".col"); if (!col || e.target.closest(".ev")) return;
     const y = e.clientY - col.getBoundingClientRect().top, m = Math.round(((y / PX) * 60) / 15) * 15 + H0 * 60;
@@ -292,7 +295,8 @@ function evEl(e) {
   const el = document.createElement("div"), s = toMin(e.start), en = toMin(e.end);
   el.className = "ev"; el.style.top = `${((s - H0 * 60) / 60) * PX}px`; el.style.height = `${Math.max(22, ((en - s) / 60) * PX - 2)}px`;
   el.style.background = (CATS[e.cat] || CATS.moi)[1];
-  el.innerHTML = `<b>${esc(e.title)}</b>${e.start} – ${e.end}`;
+  el.innerHTML = `<b>${esc(e.title)}</b>${e.start} – ${e.end}${e.place ? `<div style="opacity:.75">${esc(e.place)}</div>` : ""}`;
+  if (e.note) el.title = e.note;
   let sx, sy, moved = false, origTop;
   el.addEventListener("pointerdown", (p) => { sx = p.clientX; sy = p.clientY; moved = false; origTop = parseFloat(el.style.top); el.setPointerCapture(p.pointerId); });
   el.addEventListener("pointermove", (p) => {
@@ -490,6 +494,46 @@ function renderHabits() {
   };
 }
 
+
+/* ───────── emploi du temps : import .ics (ADE, Google Agenda…) ───────── */
+function parseICS(txt) {
+  const raw = txt.replace(/\r\n/g, "\n").replace(/\n[ \t]/g, ""), out = [];
+  const dt = (v) => { const m = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?/.exec(v || ""); if (!m) return null;
+    return m[7] ? new Date(Date.UTC(+m[1], m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0))) : new Date(+m[1], m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0)); };
+  const un = (v) => (v || "").replace(/\\n/g, "\n").replace(/\\([,;\\])/g, "$1");
+  for (const blk of raw.split("BEGIN:VEVENT").slice(1)) {
+    const f = {}; blk.split("\n").forEach((l) => { const i = l.indexOf(":"); if (i > 0) f[l.slice(0, i).split(";")[0]] = l.slice(i + 1); });
+    const a = dt(f.DTSTART), b = dt(f.DTEND) || (a && new Date(a.getTime() + 3600e3)); if (!a) continue;
+    const note = un(f.DESCRIPTION).split("\n").map((x) => x.trim()).filter((x) => x && !/Export/.test(x) && x !== "???").join(" · ");
+    out.push({ id: "ics-" + (f.UID || f.SUMMARY + f.DTSTART).slice(-40), title: un(f.SUMMARY).replace(/\s+/g, " ").trim() || "Cours", date: iso(a),
+      start: `${pad(a.getHours())}:${pad(a.getMinutes())}`, end: `${pad(b.getHours())}:${pad(b.getMinutes())}`, cat: "cours", place: un(f.LOCATION), note });
+  }
+  return out;
+}
+function mergeEvents(list) { list.forEach((e) => { const i = S.events.findIndex((x) => x.id === e.id); if (i >= 0) S.events[i] = { ...S.events[i], ...e }; else S.events.push(e); }); return list.length; }
+
+/* ───────── photos : réduites dans le navigateur puis envoyées au compte ───────── */
+function pickPhoto() {
+  return new Promise((resolve) => {
+    const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*";
+    inp.onchange = async () => {
+      const f = inp.files[0]; if (!f) return resolve(null);
+      try {
+        const bmp = await createImageBitmap(f), max = 640, k = Math.min(1, max / Math.max(bmp.width, bmp.height));
+        const c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+        c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+        toast("📷 Envoi de la photo…");
+        const r = await fetch("/api/photo", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ data: c.toDataURL("image/jpeg", 0.82) }) });
+        const d = await r.json(); if (!r.ok) { toast(d.error || "Envoi impossible"); return resolve(null); }
+        resolve(d.id);
+      } catch (e) { toast("Cette image n'a pas pu être lue"); resolve(null); }
+    };
+    inp.click();
+  });
+}
+const photoTag = (id, size = 44, round = 12) => `<img src="/api/photo/${encodeURIComponent(id)}" alt="" loading="lazy" style="width:${size}px;height:${size}px;border-radius:${round}px;object-fit:cover;flex:none">`;
+const dishVisual = (d, size = 44) => d.photo ? photoTag(d.photo, size) : `<span style="font-size:${Math.round(size * 0.6)}px;width:${size}px;text-align:center;flex:none">${d.emoji || "🍽️"}</span>`;
+
 /* ───────── Repas : apports du jour, journal, plats favoris, menu de la semaine ───────── */
 const MOMENTS = [["matin", "Petit-déjeuner", "🌅"], ["midi", "Déjeuner", "☀️"], ["collation", "Collation", "🍎"], ["soir", "Dîner", "🌙"]];
 const DISH_SEED = [  // valeurs indicatives par portion, modifiables
@@ -514,7 +558,7 @@ function renderRepas() {
     const last7k = last7().map((d) => [JC[(d.getDay() + 6) % 7][0], Math.min(100, (sumM(S.meals[iso(d)] || []).kcal / (N.kcal || 1)) * 100), Math.round(sumM(S.meals[iso(d)] || []).kcal) + " kcal"]);
     body = `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
       <div class="glass card" style="background:linear-gradient(160deg,rgba(247,182,194,.22),rgba(255,255,255,.06))"><div class="row" style="justify-content:space-between;align-items:flex-start">
-        <div><h3>Apports du jour</h3><div class="big" style="font-size:44px">${Math.round(tot.kcal).toLocaleString("fr-FR")}</div><div class="muted">sur ${N.kcal.toLocaleString("fr-FR")} kcal · ${meals.length} repas</div>
+        <div><h3>Apports du jour</h3>${meals.filter((m) => m.photo).length ? `<div class="row" style="margin:8px 0">${meals.filter((m) => m.photo).slice(0, 4).map((m) => photoTag(m.photo, 76, 999)).join("")}</div>` : ""}<div class="big" style="font-size:44px">${Math.round(tot.kcal).toLocaleString("fr-FR")}</div><div class="muted">sur ${N.kcal.toLocaleString("fr-FR")} kcal · ${meals.length} repas</div>
         <div style="margin-top:6px">${left >= 0 ? `Il reste <b>${Math.round(left)} kcal</b>` : `<b>${Math.round(-left)} kcal</b> au-dessus de l'objectif`}</div></div>${ring((tot.kcal / (N.kcal || 1)) * 100, 96)}</div>
         <div class="row" style="margin-top:14px;gap:16px">${macro("p", "🥩 Protéines", "#f7b6c2")}${macro("g", "🍞 Glucides", "#f3d9a4")}${macro("l", "🥑 Lipides", "#c8f0d0")}</div>
         <div class="row" style="margin-top:14px;justify-content:space-between"><span class="muted">💧 Hydratation ${S.water[D] || 0}/${S.waterGoal || 8} verres</span><button class="btn small" data-water="1">+ 1 verre</button></div></div>
@@ -523,7 +567,7 @@ function renderRepas() {
         <div class="row"><button class="btn small" data-dshift="-1">‹</button><button class="btn small" data-dshift="0">Aujourd'hui</button><button class="btn small" data-dshift="1">›</button></div></div>
       <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">${MOMENTS.map(([k, l, ic]) => { const ms = meals.filter((m) => m.moment === k), st = sumM(ms);
         return `<div class="glass card"><div class="row" style="justify-content:space-between"><h3>${ic} ${l}</h3><span class="muted">${Math.round(st.kcal)} kcal</span></div>
-          <div class="list">${ms.map((m) => `<div class="item"><span style="font-size:22px">${m.emoji || "🍽️"}</span><div class="grow"><b>${esc(m.name)}</b><div class="muted" style="font-size:12px">${Math.round(m.kcal)} kcal · P ${m.p || 0} · G ${m.g || 0} · L ${m.l || 0}</div></div><button class="link x" data-mdel="${m.id}">✕</button></div>`).join("") || '<p class="muted" style="margin:0">Rien pour l\'instant</p>'}</div>
+          <div class="list">${ms.map((m) => `<div class="item">${dishVisual(m, 44)}<div class="grow"><b>${esc(m.name)}</b><div class="muted" style="font-size:12px">${Math.round(m.kcal)} kcal · P ${m.p || 0} · G ${m.g || 0} · L ${m.l || 0}</div></div><button class="link" title="Photo" data-mphoto="${m.id}">📷</button><button class="link x" data-mdel="${m.id}">✕</button></div>`).join("") || '<p class="muted" style="margin:0">Rien pour l\'instant</p>'}</div>
           <div class="row" style="margin-top:10px"><select data-quick="${k}" style="flex:1;width:100%;min-width:0;max-width:100%"><option value="">+ Ajouter un plat…</option>${ds.map((d) => `<option value="${d.id}">${d.emoji} ${esc(d.name)} · ${d.kcal} kcal</option>`).join("")}<option value="__new">✎ Autre (saisie libre)</option></select></div></div>`; }).join("")}</div>`;
   } else if (repasTab === "semaine") {
     const days = [...Array(7)].map((_, i) => addDays(weekStart, i)), w = (S.repas[iso(weekStart)] ||= {});
@@ -539,7 +583,9 @@ function renderRepas() {
   } else {
     body = `<div class="glass card"><form class="form" id="dishf"><input name="e" placeholder="🍽️" style="max-width:60px;min-width:50px"><input name="n" placeholder="Nom du plat"><input name="k" type="number" placeholder="kcal" style="max-width:90px"><input name="p" type="number" placeholder="Prot. g" style="max-width:90px"><input name="g" type="number" placeholder="Gluc. g" style="max-width:90px"><input name="l" type="number" placeholder="Lip. g" style="max-width:90px"><button class="btn primary">Ajouter</button></form>
       <p class="muted" style="margin:0 0 10px;font-size:13px">Valeurs indicatives par portion : adapte-les à tes recettes.</p>
-      <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(230px,1fr))">${ds.map((d) => `<div class="item" style="background:rgba(255,255,255,.06)"><span style="font-size:28px">${d.emoji}</span><div class="grow"><b>${esc(d.name)}</b><div class="muted" style="font-size:12px">${d.kcal} kcal · P ${d.p} · G ${d.g} · L ${d.l}</div></div><button class="link x" data-ddish="${d.id}">✕</button></div>`).join("")}</div></div>`;
+      <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(230px,1fr))">${ds.map((d) => `<div class="glass" style="padding:0;overflow:hidden;display:flex;flex-direction:column"><div style="height:130px;display:grid;place-items:center;background:rgba(255,255,255,.06)">${d.photo ? `<img src="/api/photo/${encodeURIComponent(d.photo)}" alt="" loading="lazy" style="width:100%;height:130px;object-fit:cover">` : `<span style="font-size:52px">${d.emoji}</span>`}</div>
+  <div style="padding:12px"><b>${esc(d.name)}</b><div class="muted" style="font-size:12px">${d.kcal} kcal · P ${d.p} · G ${d.g} · L ${d.l}</div>
+  <div class="row" style="margin-top:8px"><button class="btn small" data-dphoto="${d.id}">📷 ${d.photo ? "Changer" : "Photo"}</button><button class="link x" style="margin-left:auto;opacity:.7" data-ddish="${d.id}">Supprimer</button></div></div></div>`).join("")}</div></div>`;
   }
   $("#main").innerHTML = head("Repas", "Tes apports du jour, ton journal, tes plats et ton menu de la semaine") + tabs + body;
   const M = $("#main");
@@ -550,10 +596,12 @@ function renderRepas() {
     if (d.water) { S.water[D] = (S.water[D] || 0) + 1; return commit(); }
     if (d.mdel) { S.meals[D] = meals.filter((m) => m.id !== d.mdel); return commit(); }
     if (d.ddish) { S.dishes = ds.filter((x) => x.id !== d.ddish); return commit(); }
+    if (d.dphoto) { pickPhoto().then((id) => { if (id) { ds.find((x) => x.id === d.dphoto).photo = id; commit(); } }); return; }
+    if (d.mphoto) { pickPhoto().then((id) => { if (id) { meals.find((x) => x.id === d.mphoto).photo = id; commit(); } }); return; }
     if (d.goals) return editNutri();
     if (d.tojournal) { const i = +d.tojournal, w = S.repas[iso(weekStart)] || {}, day = iso(addDays(weekStart, i)); let n = 0;
       [["midi", "midi"], ["soir", "soir"]].forEach(([slot, moment]) => { const name = w[`${i}-${slot}`]; if (!name) return; const dd = ds.find((x) => x.name.toLowerCase() === name.toLowerCase()) || { name, kcal: 0, p: 0, g: 0, l: 0, emoji: "🍽️" };
-        (S.meals[day] ||= []).push({ id: uid(), moment, name: dd.name, kcal: dd.kcal, p: dd.p, g: dd.g, l: dd.l, emoji: dd.emoji }); n++; });
+        (S.meals[day] ||= []).push({ id: uid(), moment, name: dd.name, kcal: dd.kcal, p: dd.p, g: dd.g, l: dd.l, emoji: dd.emoji, photo: dd.photo }); n++; });
       toast(n ? `${n} plat(s) ajouté(s) au journal du ${dayLbl(day)}` : "Rien de prévu ce jour-là"); return commit(); }
     if (b.id === "rp") { weekStart = addDays(weekStart, -7); return render(); }
     if (b.id === "rn") { weekStart = addDays(weekStart, 7); return render(); }
@@ -561,7 +609,7 @@ function renderRepas() {
   M.onchange = (e) => {
     const q = e.target.dataset.quick; if (q == null) return; const v = e.target.value; if (!v) return;
     if (v === "__new") return editMeal(D, q);
-    const dd = ds.find((x) => x.id === v); meals.push({ id: uid(), moment: q, name: dd.name, kcal: dd.kcal, p: dd.p, g: dd.g, l: dd.l, emoji: dd.emoji }); commit();
+    const dd = ds.find((x) => x.id === v); meals.push({ id: uid(), moment: q, name: dd.name, kcal: dd.kcal, p: dd.p, g: dd.g, l: dd.l, emoji: dd.emoji, photo: dd.photo }); commit();
   };
   M.oninput = (e) => { if (e.target.dataset.r) { (S.repas[iso(weekStart)] ||= {})[e.target.dataset.r] = e.target.value; save(); } };
   M.onsubmit = (e) => { if (e.target.id !== "dishf") return; e.preventDefault(); const f = new FormData(e.target), n = String(f.get("n")).trim(); if (!n) return;
@@ -570,10 +618,12 @@ function renderRepas() {
 function editMeal(D, moment) {
   $("#modal-card").innerHTML = `<h3>Ajouter un repas</h3><label>Plat<input id="m-n" placeholder="Ex : Croque-monsieur"></label>
     <div class="row"><label style="flex:1">kcal<input id="m-k" type="number"></label><label style="flex:1">Prot. g<input id="m-p" type="number"></label><label style="flex:1">Gluc. g<input id="m-g" type="number"></label><label style="flex:1">Lip. g<input id="m-l" type="number"></label></div>
+    <div class="row"><button class="btn small" id="m-ph">📷 Ajouter une photo</button><span id="m-phok" class="muted"></span></div>
     <label class="row muted"><input type="checkbox" id="m-save" checked style="width:auto"> Garder dans mes plats</label>
     <div class="row" style="justify-content:flex-end"><button class="btn" id="m-x">Annuler</button><button class="btn primary" id="m-ok">Ajouter</button></div>`;
   $("#modal").hidden = false; $("#m-n").focus(); $("#m-x").onclick = () => { closeModal(); render(); };
-  $("#m-ok").onclick = () => { const n = $("#m-n").value.trim(); if (!n) return; const it = { name: n, kcal: +$("#m-k").value || 0, p: +$("#m-p").value || 0, g: +$("#m-g").value || 0, l: +$("#m-l").value || 0, emoji: "🍽️" };
+  let ph = null; $("#m-ph").onclick = async () => { ph = await pickPhoto(); if (ph) $("#m-phok").innerHTML = photoTag(ph, 40); };
+  $("#m-ok").onclick = () => { const n = $("#m-n").value.trim(); if (!n) return; const it = { name: n, kcal: +$("#m-k").value || 0, p: +$("#m-p").value || 0, g: +$("#m-g").value || 0, l: +$("#m-l").value || 0, emoji: "🍽️", photo: ph };
     (S.meals[D] ||= []).push({ id: uid(), moment, ...it }); if ($("#m-save").checked) dishes().push({ id: uid(), ...it }); closeModal(); commit(); };
 }
 function editNutri() {
@@ -739,13 +789,15 @@ function quizPlayer(q) {
 
 /* import chiffré : lien womendiff.fr/#import=<clé> (la clé n'est jamais envoyée au serveur) */
 async function importCours() {
-  const m = location.hash.match(/^#import=([\w-]+)/); if (!m) return false;
+  const m = location.hash.match(/^#import=([\w-]+)(?:&f=(\w+))?/); if (!m) return false;
+  const file = m[2] === "edt" ? "edt" : "cours";
   try {
-    const b64 = (await (await fetch("/assets/cours.enc", { cache: "no-store" })).text()).trim();
+    const b64 = (await (await fetch(`/assets/${file}.enc`, { cache: "no-store" })).text()).trim();
     const raw = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
     const kb = Uint8Array.from(atob(m[1].replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - (m[1].length % 4)) % 4)), (c) => c.charCodeAt(0));
     const key = await crypto.subtle.importKey("raw", kb, "AES-GCM", false, ["decrypt"]);
     const data = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: raw.slice(0, 12) }, key, raw.slice(12))));
+    if (data.events) { const n = mergeEvents(data.events); save(); weekStart = monday(parseISO(data.events[0].date)); history.replaceState(null, "", "/#week"); view = "week"; toast(`📅 ${n} cours ajoutés à ton agenda`); return true; }
     if (S.cours && !confirm("Tes cours sont déjà importés. Les remplacer par la version de ton tableau Claude ?")) { history.replaceState(null, "", "/#cours"); return true; }
     S.cours = data; save(); history.replaceState(null, "", "/#cours"); view = "cours";
     toast("🎓 Tes cours ont été importés"); return true;
