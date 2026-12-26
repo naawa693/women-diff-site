@@ -20,7 +20,7 @@ const CATS = { travail: ["Travail", "var(--work)"], famille: ["Famille", "var(--
 const MOODS = [["Difficile", "#6b5b95"], ["Bof", "#8e7cc3"], ["Correct", "#c9a0ff"], ["Bien", "#f7b6c2"], ["Génial", "#f5c76b"]];
 const WHEEL = ["Santé", "Travail", "Argent", "Amour", "Famille", "Amis", "Loisirs", "Développement perso"];
 
-const EMPTY = { events: [], tasks: [], habits: [], habitLog: {}, mood: {}, wheel: {}, goals: [], repas: {}, lists: {}, energy: {}, sleep: {}, books: [], bookGoal: 24, water: {}, waterGoal: 8, weight: [] };
+const EMPTY = { events: [], tasks: [], habits: [], habitLog: {}, mood: {}, wheel: {}, goals: [], repas: {}, lists: {}, energy: {}, sleep: {}, books: [], bookGoal: 24, water: {}, waterGoal: 8, weight: [], meals: {}, dishes: null, nutri: { kcal: 2000, p: 110, g: 230, l: 65 } };
 let S = structuredClone(EMPTY), weekStart = monday(new Date()), view = "dashboard";
 
 /* ───────── sauvegarde ───────── */
@@ -490,23 +490,101 @@ function renderHabits() {
   };
 }
 
+/* ───────── Repas : apports du jour, journal, plats favoris, menu de la semaine ───────── */
+const MOMENTS = [["matin", "Petit-déjeuner", "🌅"], ["midi", "Déjeuner", "☀️"], ["collation", "Collation", "🍎"], ["soir", "Dîner", "🌙"]];
+const DISH_SEED = [  // valeurs indicatives par portion, modifiables
+  ["🥣", "Porridge avoine & fruits rouges", 380, 14, 60, 9], ["🥚", "Omelette 3 œufs & pain complet", 420, 26, 30, 21], ["🥛", "Yaourt grec, miel & granola", 320, 18, 40, 9],
+  ["🥗", "Salade poulet, quinoa & avocat", 560, 38, 42, 24], ["🍝", "Pâtes bolognaise", 650, 32, 80, 20], ["🍣", "Saumon, riz & brocolis", 600, 38, 55, 22],
+  ["🥙", "Poké bowl thon", 620, 35, 75, 16], ["🍲", "Soupe de légumes & pain", 250, 8, 40, 5], ["🍗", "Poulet rôti & patates douces", 540, 42, 50, 15],
+  ["🌯", "Wrap poulet crudités", 480, 30, 50, 15], ["🍎", "Pomme", 80, 0, 21, 0], ["🍌", "Banane", 105, 1, 27, 0], ["🥜", "Poignée d'amandes (30 g)", 175, 6, 6, 15], ["🍫", "Carré de chocolat noir", 60, 1, 4, 4]];
+function dishes() {
+  if (!S.dishes) S.dishes = DISH_SEED.map(([emoji, name, kcal, p, g, l]) => ({ id: uid(), emoji, name, kcal, p, g, l }));
+  return S.dishes;
+}
+const sumM = (arr) => arr.reduce((a, m) => ({ kcal: a.kcal + (+m.kcal || 0), p: a.p + (+m.p || 0), g: a.g + (+m.g || 0), l: a.l + (+m.l || 0) }), { kcal: 0, p: 0, g: 0, l: 0 });
+let repasDay = null, repasTab = "jour";
 function renderRepas() {
-  const days = [...Array(7)].map((_, i) => addDays(weekStart, i)), k = iso(weekStart);
-  const w = (S.repas[k] ||= {});
-  $("#main").innerHTML = head("Repas", "Ton menu de la semaine", `<div class="row"><button class="btn" id="rp">‹</button><span>Semaine du ${weekStart.getDate()} ${MOIS[weekStart.getMonth()]}</span><button class="btn" id="rn">›</button></div>`) +
-    `<div class="glass card" style="overflow:auto"><table class="hab"><tr><th></th><th>Midi</th><th>Soir</th></tr>
-     ${days.map((d, i) => `<tr><td>${JOURS[i]} ${d.getDate()}</td>${["midi", "soir"].map((m) => `<td><input style="width:100%" data-r="${i}-${m}" value="${esc(w[`${i}-${m}`] || "")}"></td>`).join("")}</tr>`).join("")}</table></div>`;
-  $("#rp").onclick = () => { weekStart = addDays(weekStart, -7); render(); };
-  $("#rn").onclick = () => { weekStart = addDays(weekStart, 7); render(); };
-  $("#main").oninput = (e) => { if (e.target.dataset.r) { w[e.target.dataset.r] = e.target.value; save(); } };
+  const D = repasDay || today(), meals = (S.meals[D] ||= []), N = S.nutri, tot = sumM(meals), ds = dishes();
+  const macro = (k, label, col) => `<div style="flex:1;min-width:110px"><div class="row" style="justify-content:space-between"><span class="muted">${label}</span><b>${Math.round(tot[k])}<span class="muted" style="font-weight:400"> / ${N[k]} g</span></b></div>
+    <div class="bar" style="margin-top:6px"><i style="width:${Math.min(100, (tot[k] / (N[k] || 1)) * 100)}%;background:${col}"></i></div></div>`;
+  const left = N.kcal - tot.kcal;
+  const tabs = `<div class="row" style="margin-bottom:14px">${[["jour", "Aujourd'hui"], ["semaine", "Menu de la semaine"], ["plats", "Mes plats"]].map(([k, l]) => `<button class="btn ${repasTab === k ? "primary" : ""}" data-tab="${k}">${l}</button>`).join("")}</div>`;
+  let body = "";
+  if (repasTab === "jour") {
+    const last7k = last7().map((d) => [JC[(d.getDay() + 6) % 7][0], Math.min(100, (sumM(S.meals[iso(d)] || []).kcal / (N.kcal || 1)) * 100), Math.round(sumM(S.meals[iso(d)] || []).kcal) + " kcal"]);
+    body = `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
+      <div class="glass card" style="background:linear-gradient(160deg,rgba(247,182,194,.22),rgba(255,255,255,.06))"><div class="row" style="justify-content:space-between;align-items:flex-start">
+        <div><h3>Apports du jour</h3><div class="big" style="font-size:44px">${Math.round(tot.kcal).toLocaleString("fr-FR")}</div><div class="muted">sur ${N.kcal.toLocaleString("fr-FR")} kcal · ${meals.length} repas</div>
+        <div style="margin-top:6px">${left >= 0 ? `Il reste <b>${Math.round(left)} kcal</b>` : `<b>${Math.round(-left)} kcal</b> au-dessus de l'objectif`}</div></div>${ring((tot.kcal / (N.kcal || 1)) * 100, 96)}</div>
+        <div class="row" style="margin-top:14px;gap:16px">${macro("p", "🥩 Protéines", "#f7b6c2")}${macro("g", "🍞 Glucides", "#f3d9a4")}${macro("l", "🥑 Lipides", "#c8f0d0")}</div>
+        <div class="row" style="margin-top:14px;justify-content:space-between"><span class="muted">💧 Hydratation ${S.water[D] || 0}/${S.waterGoal || 8} verres</span><button class="btn small" data-water="1">+ 1 verre</button></div></div>
+      <div class="glass card"><h3>Calories · 7 jours</h3>${bars(last7k)}<div class="row" style="margin-top:10px;justify-content:space-between"><span class="muted">Objectifs</span><button class="btn small" data-goals="1">Modifier mes objectifs</button></div></div></div>
+      <div class="row" style="margin:16px 0 10px;justify-content:space-between"><h2>${D === today() ? "Les repas d'aujourd'hui" : dayLbl(D)}</h2>
+        <div class="row"><button class="btn small" data-dshift="-1">‹</button><button class="btn small" data-dshift="0">Aujourd'hui</button><button class="btn small" data-dshift="1">›</button></div></div>
+      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">${MOMENTS.map(([k, l, ic]) => { const ms = meals.filter((m) => m.moment === k), st = sumM(ms);
+        return `<div class="glass card"><div class="row" style="justify-content:space-between"><h3>${ic} ${l}</h3><span class="muted">${Math.round(st.kcal)} kcal</span></div>
+          <div class="list">${ms.map((m) => `<div class="item"><span style="font-size:22px">${m.emoji || "🍽️"}</span><div class="grow"><b>${esc(m.name)}</b><div class="muted" style="font-size:12px">${Math.round(m.kcal)} kcal · P ${m.p || 0} · G ${m.g || 0} · L ${m.l || 0}</div></div><button class="link x" data-mdel="${m.id}">✕</button></div>`).join("") || '<p class="muted" style="margin:0">Rien pour l\'instant</p>'}</div>
+          <div class="row" style="margin-top:10px"><select data-quick="${k}" style="flex:1;width:100%;min-width:0;max-width:100%"><option value="">+ Ajouter un plat…</option>${ds.map((d) => `<option value="${d.id}">${d.emoji} ${esc(d.name)} · ${d.kcal} kcal</option>`).join("")}<option value="__new">✎ Autre (saisie libre)</option></select></div></div>`; }).join("")}</div>`;
+  } else if (repasTab === "semaine") {
+    const days = [...Array(7)].map((_, i) => addDays(weekStart, i)), w = (S.repas[iso(weekStart)] ||= {});
+    const kcalOf = (name) => { const d = ds.find((x) => x.name.toLowerCase() === String(name || "").toLowerCase()); return d ? d.kcal : 0; };
+    body = `<div class="row" style="margin-bottom:12px;justify-content:space-between"><span>Semaine du <b>${weekStart.getDate()} ${MOIS[weekStart.getMonth()]}</b></span><div class="row"><button class="btn small" id="rp">‹</button><button class="btn small" id="rn">›</button></div></div>
+      <datalist id="dishlist">${ds.map((d) => `<option value="${esc(d.name)}">`).join("")}</datalist>
+      <div class="glass card" style="overflow:auto"><table class="hab"><tr><th></th><th>Midi</th><th>Soir</th><th>≈ kcal</th><th></th></tr>
+      ${days.map((d, i) => { const k = (n) => w[`${i}-${n}`] || ""; const tot2 = kcalOf(k("midi")) + kcalOf(k("soir"));
+        return `<tr><td>${JOURS[i]} ${d.getDate()}</td>${["midi", "soir"].map((m) => `<td><input list="dishlist" style="width:100%" data-r="${i}-${m}" value="${esc(k(m))}" placeholder="Choisis ou écris un plat"></td>`).join("")}
+          <td class="muted" style="text-align:center">${tot2 || "—"}</td><td><button class="btn small" data-tojournal="${i}" title="Ajouter ces plats au journal de ce jour">→ Journal</button></td></tr>`; }).join("")}</table></div>
+      <div class="glass card" style="margin-top:16px"><h3>Liste de courses</h3><p class="muted" style="margin:0 0 8px">Les plats prévus cette semaine (à compléter)</p>
+        <div class="list">${[...new Set(Object.values(w).filter(Boolean))].map((n) => `<div class="item"><div class="grow">${esc(n)}</div><span class="muted">× ${Object.values(w).filter((x) => x === n).length}</span></div>`).join("") || '<p class="muted">Remplis le menu pour voir la liste</p>'}</div></div>`;
+  } else {
+    body = `<div class="glass card"><form class="form" id="dishf"><input name="e" placeholder="🍽️" style="max-width:60px;min-width:50px"><input name="n" placeholder="Nom du plat"><input name="k" type="number" placeholder="kcal" style="max-width:90px"><input name="p" type="number" placeholder="Prot. g" style="max-width:90px"><input name="g" type="number" placeholder="Gluc. g" style="max-width:90px"><input name="l" type="number" placeholder="Lip. g" style="max-width:90px"><button class="btn primary">Ajouter</button></form>
+      <p class="muted" style="margin:0 0 10px;font-size:13px">Valeurs indicatives par portion : adapte-les à tes recettes.</p>
+      <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(230px,1fr))">${ds.map((d) => `<div class="item" style="background:rgba(255,255,255,.06)"><span style="font-size:28px">${d.emoji}</span><div class="grow"><b>${esc(d.name)}</b><div class="muted" style="font-size:12px">${d.kcal} kcal · P ${d.p} · G ${d.g} · L ${d.l}</div></div><button class="link x" data-ddish="${d.id}">✕</button></div>`).join("")}</div></div>`;
+  }
+  $("#main").innerHTML = head("Repas", "Tes apports du jour, ton journal, tes plats et ton menu de la semaine") + tabs + body;
+  const M = $("#main");
+  M.onclick = (e) => {
+    const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
+    if (d.tab) { repasTab = d.tab; return render(); }
+    if (d.dshift) { repasDay = d.dshift === "0" ? null : iso(addDays(parseISO(D), +d.dshift)); return render(); }
+    if (d.water) { S.water[D] = (S.water[D] || 0) + 1; return commit(); }
+    if (d.mdel) { S.meals[D] = meals.filter((m) => m.id !== d.mdel); return commit(); }
+    if (d.ddish) { S.dishes = ds.filter((x) => x.id !== d.ddish); return commit(); }
+    if (d.goals) return editNutri();
+    if (d.tojournal) { const i = +d.tojournal, w = S.repas[iso(weekStart)] || {}, day = iso(addDays(weekStart, i)); let n = 0;
+      [["midi", "midi"], ["soir", "soir"]].forEach(([slot, moment]) => { const name = w[`${i}-${slot}`]; if (!name) return; const dd = ds.find((x) => x.name.toLowerCase() === name.toLowerCase()) || { name, kcal: 0, p: 0, g: 0, l: 0, emoji: "🍽️" };
+        (S.meals[day] ||= []).push({ id: uid(), moment, name: dd.name, kcal: dd.kcal, p: dd.p, g: dd.g, l: dd.l, emoji: dd.emoji }); n++; });
+      toast(n ? `${n} plat(s) ajouté(s) au journal du ${dayLbl(day)}` : "Rien de prévu ce jour-là"); return commit(); }
+    if (b.id === "rp") { weekStart = addDays(weekStart, -7); return render(); }
+    if (b.id === "rn") { weekStart = addDays(weekStart, 7); return render(); }
+  };
+  M.onchange = (e) => {
+    const q = e.target.dataset.quick; if (q == null) return; const v = e.target.value; if (!v) return;
+    if (v === "__new") return editMeal(D, q);
+    const dd = ds.find((x) => x.id === v); meals.push({ id: uid(), moment: q, name: dd.name, kcal: dd.kcal, p: dd.p, g: dd.g, l: dd.l, emoji: dd.emoji }); commit();
+  };
+  M.oninput = (e) => { if (e.target.dataset.r) { (S.repas[iso(weekStart)] ||= {})[e.target.dataset.r] = e.target.value; save(); } };
+  M.onsubmit = (e) => { if (e.target.id !== "dishf") return; e.preventDefault(); const f = new FormData(e.target), n = String(f.get("n")).trim(); if (!n) return;
+    ds.push({ id: uid(), emoji: String(f.get("e")).trim() || "🍽️", name: n, kcal: +f.get("k") || 0, p: +f.get("p") || 0, g: +f.get("g") || 0, l: +f.get("l") || 0 }); commit(); };
+}
+function editMeal(D, moment) {
+  $("#modal-card").innerHTML = `<h3>Ajouter un repas</h3><label>Plat<input id="m-n" placeholder="Ex : Croque-monsieur"></label>
+    <div class="row"><label style="flex:1">kcal<input id="m-k" type="number"></label><label style="flex:1">Prot. g<input id="m-p" type="number"></label><label style="flex:1">Gluc. g<input id="m-g" type="number"></label><label style="flex:1">Lip. g<input id="m-l" type="number"></label></div>
+    <label class="row muted"><input type="checkbox" id="m-save" checked style="width:auto"> Garder dans mes plats</label>
+    <div class="row" style="justify-content:flex-end"><button class="btn" id="m-x">Annuler</button><button class="btn primary" id="m-ok">Ajouter</button></div>`;
+  $("#modal").hidden = false; $("#m-n").focus(); $("#m-x").onclick = () => { closeModal(); render(); };
+  $("#m-ok").onclick = () => { const n = $("#m-n").value.trim(); if (!n) return; const it = { name: n, kcal: +$("#m-k").value || 0, p: +$("#m-p").value || 0, g: +$("#m-g").value || 0, l: +$("#m-l").value || 0, emoji: "🍽️" };
+    (S.meals[D] ||= []).push({ id: uid(), moment, ...it }); if ($("#m-save").checked) dishes().push({ id: uid(), ...it }); closeModal(); commit(); };
+}
+function editNutri() {
+  const N = S.nutri;
+  $("#modal-card").innerHTML = `<h3>Mes objectifs du jour</h3><label>Calories (kcal)<input id="n-k" type="number" value="${N.kcal}"></label>
+    <div class="row"><label style="flex:1">Protéines g<input id="n-p" type="number" value="${N.p}"></label><label style="flex:1">Glucides g<input id="n-g" type="number" value="${N.g}"></label><label style="flex:1">Lipides g<input id="n-l" type="number" value="${N.l}"></label></div>
+    <div class="row" style="justify-content:flex-end"><button class="btn" id="n-x">Annuler</button><button class="btn primary" id="n-ok">Enregistrer</button></div>`;
+  $("#modal").hidden = false; $("#n-x").onclick = closeModal;
+  $("#n-ok").onclick = () => { S.nutri = { kcal: +$("#n-k").value || 2000, p: +$("#n-p").value || 0, g: +$("#n-g").value || 0, l: +$("#n-l").value || 0 }; closeModal(); commit(); };
 }
 
-/* ───────── Mes cours (tableau de bord officine de Justine, importé dans son compte) ───────── */
-const COURS_URL = "https://claude.ai/artifact/6etdr9LFJD4UMC2sQ4pyGY";
-const parseH = (s) => { let t = 0; for (const m of String(s).matchAll(/(\d{1,2})h(\d{2})?\s*-\s*(\d{1,2})h(\d{2})?/g)) t += Math.max(0, (+m[3] + (+m[4] || 0) / 60) - (+m[1] + (+m[2] || 0) / 60)); return t; };
-const fmtHd = (h) => (Math.round(h * 100) / 100).toString().replace(".", ",") + " h";
-const daysTo = (d) => Math.round((parseISO(d) - parseISO(today())) / 864e5);
-const dayLbl = (d) => { const x = parseISO(d); return `${JC[(x.getDay() + 6) % 7]} ${x.getDate()} ${MC[x.getMonth()]}`; };
 function badge(n) {
   if (n < 0) return `<span class="pill" style="background:#ff9aa8">passé</span>`;
   if (n === 0) return `<span class="pill" style="background:var(--gold)">aujourd'hui</span>`;
