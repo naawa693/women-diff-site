@@ -98,6 +98,17 @@ $("#invite").onclick = () => {
     $("#iv-c").onclick = async () => { try { await navigator.clipboard.writeText(d.link); $("#iv-c").textContent = "Copié ✓"; } catch (e) { $("#iv-l").select(); } };
   };
 };
+$("#export").onclick = async () => {
+  // export complet : tout le planner + les photos (intégrées en base64) dans un seul fichier JSON
+  toast("⇩ Préparation de l'export…");
+  const ids = new Set(); JSON.stringify(S, (k, v) => { if (k === "photo" && typeof v === "string") ids.add(v); return v; });
+  const photos = {};
+  for (const id of ids) { try { const b = await (await fetch("/api/photo/" + encodeURIComponent(id))).blob();
+    photos[id] = await new Promise((r) => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(b); }); } catch (e) {} }
+  const data = { app: "Mon année 2027", exportedAt: new Date().toISOString(), compte: $("#me").textContent, state: S, photos };
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: "application/json" }));
+  a.download = `mon-annee-${($("#me").textContent || "export").toLowerCase()}-${today()}.json`; a.click(); toast("✓ Export téléchargé");
+};
 $("#logout").onclick = async () => { await fetch("/api/auth/logout", { method: "POST" }); location.reload(); };
 
 
