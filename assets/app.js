@@ -20,7 +20,7 @@ const CATS = { travail: ["Travail", "var(--work)"], famille: ["Famille", "var(--
 const MOODS = [["Difficile", "#6b5b95"], ["Bof", "#8e7cc3"], ["Correct", "#c9a0ff"], ["Bien", "#f7b6c2"], ["Génial", "#f5c76b"]];
 const WHEEL = ["Santé", "Travail", "Argent", "Amour", "Famille", "Amis", "Loisirs", "Développement perso"];
 
-const EMPTY = { events: [], tasks: [], habits: [], habitLog: {}, mood: {}, wheel: {}, goals: [], repas: {}, lists: {}, energy: {}, sleep: {}, books: [], bookGoal: 24 };
+const EMPTY = { events: [], tasks: [], habits: [], habitLog: {}, mood: {}, wheel: {}, goals: [], repas: {}, lists: {}, energy: {}, sleep: {}, books: [], bookGoal: 24, water: {}, waterGoal: 8, weight: [] };
 let S = structuredClone(EMPTY), weekStart = monday(new Date()), view = "dashboard";
 
 /* ───────── sauvegarde ───────── */
@@ -119,7 +119,8 @@ const NAV = [
   ["", [["dashboard", "▦", "Tableau de bord"], ["today", "☀", "Aujourd'hui"], ["week", "▤", "Ma semaine"], ["tasks", "☰", "Tâches"]]],
   ["Organisation", [["routines", "↻", "Routines"], ["projets", "▢", "Projets"], ["notes", "✎", "Notes"]]],
   ["Vision", [["year", "▥", "Ton année"], ["wheel", "◎", "Roue de la vie"], ["goals", "⚑", "Objectifs"], ["bucket", "✦", "Bucket list"]]],
-  ["Santé", [["habits", "◉", "Habitudes"], ["defis", "♛", "Défis"], ["sport", "⚡", "Sport"], ["repas", "◐", "Repas"]]],
+  ["Études", [["cours", "🎓", "Mes cours"]]],
+  ["Santé", [["corps", "♥", "Mon corps"], ["habits", "◉", "Habitudes"], ["defis", "♛", "Défis"], ["sport", "⚡", "Sport"], ["repas", "◐", "Repas"]]],
   ["Vie", [["argent", "€", "Argent"], ["livres", "❏", "Bibliothèque"], ["voyages", "✈", "Voyages"], ["maison", "⌂", "Maison"], ["proches", "♡", "Proches"]]],
 ];
 function buildNav() {
@@ -328,6 +329,8 @@ function renderDashboard() {
      <div class="glass card"><h3>Humeur du jour</h3><div class="row">${MOODS.map(([l, c], i) => `<button class="btn small" data-mood="${i + 1}" style="${S.mood[t] == i + 1 ? `background:${c};color:#2a1050` : ""}">${l}</button>`).join("")}</div></div>
      <div class="glass card"><h3>Habitudes · 7 derniers jours</h3>${bars(last7().map((d) => { const [a, b] = habitsToday(iso(d)); return [JC[(d.getDay() + 6) % 7][0], b ? (a / b) * 100 : 0, `${a}/${b}`]; }))}</div>
      <div class="glass card"><h3>Énergie · 7 derniers jours</h3>${bars(last7().map((d) => [JC[(d.getDay() + 6) % 7][0], S.energy[iso(d)] || 0, (S.energy[iso(d)] || 0) + " %"]))}</div>
+     <div class="glass card"><h3>Mes cours</h3><p class="muted" style="margin:0 0 10px">Tableau de bord officine</p><a class="btn small" href="${COURS_URL}" target="_blank" rel="noopener" style="text-decoration:none">Ouvrir ↗</a></div>
+     <div class="glass card"><h3>Hydratation</h3><div class="big">${S.water[t] || 0}/${S.waterGoal || 8}</div><div class="bar"><i style="width:${Math.min(100, ((S.water[t] || 0) / (S.waterGoal || 8)) * 100)}%"></i></div><a href="#corps" class="link" style="display:inline-block;margin-top:8px">+ un verre →</a></div>
      <div class="glass card"><h3>Objectifs de l'année</h3>${S.goals.slice(0, 5).map((g) => `<div style="margin-bottom:8px"><div class="row" style="justify-content:space-between"><span>${esc(g.title)}</span><b>${Math.round(goalPct(g))}%</b></div><div class="bar"><i style="width:${goalPct(g)}%"></i></div></div>`).join("") || '<p class="muted">Aucun objectif</p>'}</div>
      </div>`;
   bindQuick();
@@ -497,10 +500,55 @@ function renderRepas() {
   $("#main").oninput = (e) => { if (e.target.dataset.r) { w[e.target.dataset.r] = e.target.value; save(); } };
 }
 
+const COURS_URL = "https://claude.ai/artifact/6etdr9LFJD4UMC2sQ4pyGY";
+function renderCours() {
+  $("#main").innerHTML = head("Mes cours", "Ton tableau de bord officine : échéances, planning, cours cochés, quiz, thèse, intérim") +
+    `<div class="glass card" style="display:flex;flex-direction:column;gap:14px;align-items:flex-start">
+      <h3>Tableau de bord officine · 5e année</h3>
+      <p class="muted" style="margin:0">Il reste sur Claude, là où ses quiz du lendemain sont préparés et où tout est déjà enregistré. Il s'ouvre dans un nouvel onglet.</p>
+      <a class="btn primary" href="${COURS_URL}" target="_blank" rel="noopener" style="text-decoration:none">Ouvrir mon tableau de bord ↗</a></div>`;
+}
+
+function renderCorps() {
+  const t = today(), w = S.water[t] || 0, goal = S.waterGoal || 8;
+  const ws = [...S.weight].sort((a, b) => a.date.localeCompare(b.date)).slice(-30);
+  let spark = '<p class="muted">Ajoute une première pesée</p>';
+  if (ws.length > 1) {
+    const vs = ws.map((x) => +x.kg), lo = Math.min(...vs) - 0.5, hi = Math.max(...vs) + 0.5;
+    const pts = vs.map((v, i) => `${(i / (vs.length - 1)) * 300},${90 - ((v - lo) / (hi - lo)) * 80}`).join(" ");
+    spark = `<svg viewBox="0 -5 300 100" width="100%" height="110"><polyline points="${pts}" fill="none" stroke="#f5c76b" stroke-width="2.5" stroke-linejoin="round"/></svg>`;
+  }
+  const last = ws.length ? ws[ws.length - 1] : null, first = ws.length ? ws[0] : null;
+  const wkStart = iso(monday(new Date())), sessions = (S.lists.sport || []).filter((x) => x.date >= wkStart);
+  const sleeps = last7().map((d) => [JC[(d.getDay() + 6) % 7][0], Math.min(100, ((sleepHours(iso(d)) || 0) / 9) * 100), (sleepHours(iso(d)) || 0).toFixed(1) + " h"]);
+  const avgE = last7().map((d) => S.energy[iso(d)]).filter((v) => v != null);
+  $("#main").innerHTML = head("Mon corps", "Eau, sommeil, énergie, poids et sport en un coup d'œil") +
+    `<div class="grid">
+     <div class="glass card"><h3>Hydratation</h3><div class="row" style="justify-content:space-between">${ring((w / goal) * 100, 80)}
+       <div style="text-align:right"><div class="big">${w}/${goal}</div><div class="muted">verres aujourd'hui</div></div></div>
+       <div class="row" style="margin-top:10px"><button class="btn small" id="wminus" ${w ? "" : "disabled"}>−</button><button class="btn primary small" id="wplus">+ 1 verre</button>
+       <label class="muted row" style="margin-left:auto">Objectif <input type="number" id="wg" value="${goal}" style="width:56px"></label></div></div>
+     <div class="glass card"><h3>Sommeil · 7 nuits</h3>${bars(sleeps)}<p class="muted" style="margin:6px 0 0">À remplir dans Aujourd'hui (coucher / lever)</p></div>
+     <div class="glass card"><h3>Énergie</h3><div class="big">${avgE.length ? Math.round(avgE.reduce((a, b) => a + b, 0) / avgE.length) : "—"} %</div><p class="muted" style="margin:0">en moyenne sur 7 jours</p>
+       ${bars(last7().map((d) => [JC[(d.getDay() + 6) % 7][0], S.energy[iso(d)] || 0, (S.energy[iso(d)] || 0) + " %"]))}</div>
+     <div class="glass card"><h3>Sport cette semaine</h3><div class="big">${sessions.length}</div><p class="muted" style="margin:0">séance(s) · ${sessions.reduce((a, x) => a + (+x.duree || 0), 0)} min</p>
+       ${sessions.slice(0, 4).map((x) => `<div class="muted">• ${esc(x.type || "Séance")} ${x.duree ? "· " + esc(x.duree) + " min" : ""}</div>`).join("")}<a href="#sport" class="link" style="display:inline-block;margin-top:8px">Ajouter une séance →</a></div>
+     <div class="glass card" style="grid-column:span 2;min-width:0"><h3>Poids</h3>
+       <div class="row" style="justify-content:space-between;align-items:flex-end"><div><div class="big">${last ? (+last.kg).toFixed(1).replace(".", ",") + " kg" : "—"}</div>
+       ${first && last && first !== last ? `<div class="muted">${(last.kg - first.kg >= 0 ? "+" : "") + (last.kg - first.kg).toFixed(1).replace(".", ",")} kg depuis le ${fmtDate(first.date)}</div>` : ""}</div>
+       <form class="row" id="kgf"><input type="number" step="0.1" name="kg" placeholder="kg" style="width:90px"><input type="date" name="d" value="${t}"><button class="btn small">Ajouter</button></form></div>${spark}</div>
+     </div>`;
+  $("#wplus").onclick = () => { S.water[t] = w + 1; commit(); };
+  $("#wminus").onclick = () => { S.water[t] = Math.max(0, w - 1); commit(); };
+  $("#wg").onchange = (e) => { S.waterGoal = Math.max(1, +e.target.value || 8); commit(); };
+  $("#kgf").onsubmit = (e) => { e.preventDefault(); const f = new FormData(e.target), kg = parseFloat(String(f.get("kg")).replace(",", "."));
+    if (kg > 0) { S.weight = S.weight.filter((x) => x.date !== f.get("d")); S.weight.push({ date: f.get("d"), kg }); commit(); } };
+}
+
 function render() {
   $("#main").onclick = $("#main").oninput = $("#main").onchange = $("#main").onsubmit = null;
   document.querySelectorAll("#nav a").forEach((a) => a.classList.toggle("on", a.dataset.k === view));
-  const views = { dashboard: renderDashboard, today: renderToday, week: renderWeek, tasks: renderTasks, year: renderYear, wheel: renderWheel, goals: renderGoals, habits: renderHabits, repas: renderRepas, livres: renderBooks };
+  const views = { dashboard: renderDashboard, today: renderToday, week: renderWeek, tasks: renderTasks, year: renderYear, wheel: renderWheel, goals: renderGoals, habits: renderHabits, repas: renderRepas, livres: renderBooks, cours: renderCours, corps: renderCorps };
   if (views[view]) views[view](); else if (LISTS[view]) renderList(view); else { view = "dashboard"; renderDashboard(); }
   window.scrollTo(0, 0);
 }

@@ -85,3 +85,4 @@ input[type=range]{accent-color:#c9a0ff;padding:0;border:0;background:none}
 .breath{width:120px;height:120px;border-radius:50%;margin:10px auto;background:radial-gradient(circle,#f7d9ff,#9b5cff);transform:scale(.6);transition:transform 4s ease-in-out;box-shadow:0 0 40px rgba(201,160,255,.6)}
 .breath.in{transform:scale(1)}
 #toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,30px);opacity:0;transition:.3s;z-index:60;background:rgba(40,18,70,.95);border:1px solid var(--line);border-radius:12px;padding:10px 16px;pointer-events:none}#toast.show{opacity:1;transform:translate(-50%,0)}
+@media (max-width:620px){.grid .card[style*="span 2"]{grid-column:auto!important}}
