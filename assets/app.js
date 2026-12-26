@@ -52,6 +52,7 @@ async function boot() {
   $("#me").textContent = st.name || "";
   $("#login").hidden = true; $("#app").hidden = false;
   view = location.hash.slice(1) || "dashboard";
+  if (location.hash.startsWith("#import=")) { await importCours(); view = S.cours ? "cours" : "dashboard"; }
   buildNav(); render();
 }
 function showLogin(m, name) {
@@ -119,15 +120,15 @@ const NAV = [
   ["", [["dashboard", "▦", "Tableau de bord"], ["today", "☀", "Aujourd'hui"], ["week", "▤", "Ma semaine"], ["tasks", "☰", "Tâches"]]],
   ["Organisation", [["routines", "↻", "Routines"], ["projets", "▢", "Projets"], ["notes", "✎", "Notes"]]],
   ["Vision", [["year", "▥", "Ton année"], ["wheel", "◎", "Roue de la vie"], ["goals", "⚑", "Objectifs"], ["bucket", "✦", "Bucket list"]]],
-  ["Études", [["cours", "🎓", "Mes cours"]]],
   ["Santé", [["corps", "♥", "Mon corps"], ["habits", "◉", "Habitudes"], ["defis", "♛", "Défis"], ["sport", "⚡", "Sport"], ["repas", "◐", "Repas"]]],
   ["Vie", [["argent", "€", "Argent"], ["livres", "❏", "Bibliothèque"], ["voyages", "✈", "Voyages"], ["maison", "⌂", "Maison"], ["proches", "♡", "Proches"]]],
 ];
 function buildNav() {
-  $("#nav").innerHTML = NAV.map(([t, items]) => (t ? `<h4>${t}</h4>` : "") +
+  const nav = S.cours ? [...NAV.slice(0, 1), ["Études", [["cours", "🎓", "Mes cours"]]], ...NAV.slice(1)] : NAV;
+  $("#nav").innerHTML = nav.map(([t, items]) => (t ? `<h4>${t}</h4>` : "") +
     items.map(([k, i, l]) => `<a href="#${k}" data-k="${k}"><i>${i}</i>${l}</a>`).join("")).join("");
 }
-window.addEventListener("hashchange", () => { view = location.hash.slice(1) || "dashboard"; $("#side").classList.remove("open"); render(); });
+window.addEventListener("hashchange", async () => { if (location.hash.startsWith("#import=")) { if (!$("#app").hidden) { await importCours(); buildNav(); render(); } return; } view = location.hash.slice(1) || "dashboard"; $("#side").classList.remove("open"); render(); });
 $("#burger").onclick = () => $("#side").classList.toggle("open");
 
 /* ───────── listes génériques ───────── */
@@ -329,7 +330,7 @@ function renderDashboard() {
      <div class="glass card"><h3>Humeur du jour</h3><div class="row">${MOODS.map(([l, c], i) => `<button class="btn small" data-mood="${i + 1}" style="${S.mood[t] == i + 1 ? `background:${c};color:#2a1050` : ""}">${l}</button>`).join("")}</div></div>
      <div class="glass card"><h3>Habitudes · 7 derniers jours</h3>${bars(last7().map((d) => { const [a, b] = habitsToday(iso(d)); return [JC[(d.getDay() + 6) % 7][0], b ? (a / b) * 100 : 0, `${a}/${b}`]; }))}</div>
      <div class="glass card"><h3>Énergie · 7 derniers jours</h3>${bars(last7().map((d) => [JC[(d.getDay() + 6) % 7][0], S.energy[iso(d)] || 0, (S.energy[iso(d)] || 0) + " %"]))}</div>
-     <div class="glass card"><h3>Mes cours</h3><p class="muted" style="margin:0 0 10px">Tableau de bord officine</p><a class="btn small" href="${COURS_URL}" target="_blank" rel="noopener" style="text-decoration:none">Ouvrir ↗</a></div>
+     ${S.cours ? coursTile() : ""}
      <div class="glass card"><h3>Hydratation</h3><div class="big">${S.water[t] || 0}/${S.waterGoal || 8}</div><div class="bar"><i style="width:${Math.min(100, ((S.water[t] || 0) / (S.waterGoal || 8)) * 100)}%"></i></div><a href="#corps" class="link" style="display:inline-block;margin-top:8px">+ un verre →</a></div>
      <div class="glass card"><h3>Objectifs de l'année</h3>${S.goals.slice(0, 5).map((g) => `<div style="margin-bottom:8px"><div class="row" style="justify-content:space-between"><span>${esc(g.title)}</span><b>${Math.round(goalPct(g))}%</b></div><div class="bar"><i style="width:${goalPct(g)}%"></i></div></div>`).join("") || '<p class="muted">Aucun objectif</p>'}</div>
      </div>`;
@@ -500,13 +501,177 @@ function renderRepas() {
   $("#main").oninput = (e) => { if (e.target.dataset.r) { w[e.target.dataset.r] = e.target.value; save(); } };
 }
 
+/* ───────── Mes cours (tableau de bord officine de Justine, importé dans son compte) ───────── */
 const COURS_URL = "https://claude.ai/artifact/6etdr9LFJD4UMC2sQ4pyGY";
+const parseH = (s) => { let t = 0; for (const m of String(s).matchAll(/(\d{1,2})h(\d{2})?\s*-\s*(\d{1,2})h(\d{2})?/g)) t += Math.max(0, (+m[3] + (+m[4] || 0) / 60) - (+m[1] + (+m[2] || 0) / 60)); return t; };
+const fmtHd = (h) => (Math.round(h * 100) / 100).toString().replace(".", ",") + " h";
+const daysTo = (d) => Math.round((parseISO(d) - parseISO(today())) / 864e5);
+const dayLbl = (d) => { const x = parseISO(d); return `${JC[(x.getDay() + 6) % 7]} ${x.getDate()} ${MC[x.getMonth()]}`; };
+function badge(n) {
+  if (n < 0) return `<span class="pill" style="background:#ff9aa8">passé</span>`;
+  if (n === 0) return `<span class="pill" style="background:var(--gold)">aujourd'hui</span>`;
+  return `<span class="pill" style="background:${n <= 7 ? "var(--gold)" : "var(--me)"}">${n === 1 ? "demain" : "dans " + n + " j"}</span>`;
+}
+function coursTile() {
+  const C = S.cours, next = C.echeances.filter((e) => !e.done && daysTo(e.date) >= 0).sort((a, b) => a.date.localeCompare(b.date))[0];
+  const qz = C.quiz.filter((q) => q.quiz.length && !q.done && !q.archived).length;
+  return `<div class="glass card"><h3>Mes cours</h3>${next ? `<div><b>${esc(next.label)}</b></div><div class="muted">${esc(next.dateLabel)}</div>` : '<p class="muted">Aucune échéance à venir</p>'}
+    <div class="row" style="margin-top:10px"><a class="btn small" href="#cours" style="text-decoration:none">Ouvrir</a>${qz ? `<span class="pill" style="background:var(--sport)">${qz} quiz à faire</span>` : ""}</div></div>`;
+}
+let qOpen = null, qSel = {};
 function renderCours() {
-  $("#main").innerHTML = head("Mes cours", "Ton tableau de bord officine : échéances, planning, cours cochés, quiz, thèse, intérim") +
-    `<div class="glass card" style="display:flex;flex-direction:column;gap:14px;align-items:flex-start">
-      <h3>Tableau de bord officine · 5e année</h3>
-      <p class="muted" style="margin:0">Il reste sur Claude, là où ses quiz du lendemain sont préparés et où tout est déjà enregistré. Il s'ouvre dans un nouvel onglet.</p>
-      <a class="btn primary" href="${COURS_URL}" target="_blank" rel="noopener" style="text-decoration:none">Ouvrir mon tableau de bord ↗</a></div>`;
+  const C = S.cours, t = today();
+  if (!C) { $("#main").innerHTML = head("Mes cours", "") + '<div class="glass card"><p class="muted">Rien ici pour l\'instant.</p></div>'; return; }
+  C.jobs ||= []; C.dauph ||= []; C.cp ||= { matieres: [], cours: [] };
+  const open = (id, def) => { const o = (S.ui ||= {}).fold || {}; return id in o ? o[id] : def; };
+  const card = (id, title, count, body, def = true) => `<details class="glass card cc" data-fold="${id}" ${open(id, def) ? "open" : ""}><summary><h3 style="display:inline">${title}</h3><span class="muted" style="float:right">${count}</span></summary><div style="margin-top:12px">${body}</div></details>`;
+  const chk = (on, attrs) => `<button class="chk ${on ? "on" : ""}" ${attrs}>${on ? "✓" : ""}</button>`;
+  // échéances
+  const ech = [...C.echeances].sort((a, b) => a.date.localeCompare(b.date));
+  const echUp = ech.filter((e) => !(e.done && daysTo(e.date) < 0)), echPast = ech.filter((e) => e.done && daysTo(e.date) < 0);
+  const echItem = (e) => `<div class="item ${e.done ? "done" : ""}">${chk(e.done, `data-ech="${e.id}"`)}<div class="grow"><div><span class="pill" style="background:${/Examen|Oral/.test(e.tag) ? "#ffb3bd" : "var(--goal)"}">${esc(e.tag)}</span> ${esc(e.label)}</div><div class="muted">${esc(e.dateLabel)} ${e.done ? "" : badge(daysTo(e.date))}</div></div><button class="link x" data-echdel="${e.id}">✕</button></div>`;
+  const echBody = `<form class="form" id="echf"><input name="l" placeholder="Nouvelle échéance"><input name="t" placeholder="Thème (ex : Examen)"><input name="d" type="date"><button class="btn primary">Ajouter</button></form>
+    <div class="list">${echUp.map(echItem).join("") || '<p class="muted">Rien à venir</p>'}</div>${echPast.length ? `<details style="margin-top:10px"><summary class="muted">${echPast.length} échéance(s) passée(s), cochée(s)</summary><div class="list" style="margin-top:8px">${echPast.map(echItem).join("")}</div></details>` : ""}`;
+  // planning
+  const plan = [...C.plan].sort((a, b) => (a.day + a.id).localeCompare(b.day + b.id)), days = [...new Set(plan.map((p) => p.day))];
+  const planBody = `<form class="form" id="plf"><input name="l" placeholder="Créneau (ex : QCM cardiologie)"><input name="u" placeholder="Matière"><input name="d" type="date" value="${t}"><input name="h" type="number" step="0.5" placeholder="Heures" style="max-width:90px"><button class="btn primary">Ajouter</button></form>` +
+    (days.map((d) => { const its = plan.filter((p) => p.day === d), done = its.every((p) => p.done);
+      if (d < t && done) return ""; return `<h4 style="margin:12px 0 6px;color:${d === t ? "var(--gold)" : "var(--mut)"}">${dayLbl(d)}${d === t ? " · aujourd'hui" : ""}<span class="muted" style="float:right;font-weight:400">≈ ${fmtHd(its.reduce((a, p) => a + (+p.h || 0), 0))}</span></h4>
+      <div class="list">${its.map((p) => `<div class="item ${p.done ? "done" : ""}">${chk(p.done, `data-plan="${p.id}"`)}<div class="grow">${esc(p.label)}<div class="muted">${esc(p.type || "")} · ${esc(p.ue || "")}${p.h ? " · ≈ " + fmtHd(+p.h) : ""}</div></div>
+        <button class="link" title="Un jour plus tôt" data-pmv="${p.id}" data-by="-1">‹</button><button class="link" title="Un jour plus tard" data-pmv="${p.id}" data-by="1">›</button><button class="link x" data-pdel="${p.id}">✕</button></div>`).join("")}</div>`; }).join("") || '<p class="muted">Aucun créneau à venir</p>');
+  // quiz du lendemain
+  const qs = C.quiz.filter((q) => q.quiz.length || q.exercice);
+  const qTodo = qs.filter((q) => !q.done && !q.archived);
+  const qRow = (q) => { const isOpen = qOpen && qOpen.id === q.id;
+    return `<div class="item" style="flex-wrap:wrap"><div class="grow"><b>${esc(q.label)}</b> ${q.done ? '<span class="pill" style="background:var(--me)">fait</span>' : q.archived ? '<span class="muted">rangé</span>' : '<span class="pill" style="background:var(--gold)">à faire</span>'}
+      <div class="muted">${esc(q.matiere || "")}${q.createdAt ? " · préparé le " + fmtDate(q.createdAt.slice(0, 10)) : ""}${q.score != null ? ` · ${q.score}/${q.quiz.length}` : ""}</div></div>
+      ${q.quiz.length ? `<button class="btn small" data-qopen="${q.id}" data-mode="quiz">${q.done ? "Revoir" : "Faire le quiz"}</button>` : ""}${q.exercice ? `<button class="btn small" data-qopen="${q.id}" data-mode="exo">Exercice</button>` : ""}
+      ${!q.done && !q.archived ? `<button class="link" data-qarch="${q.id}">Ranger</button>` : ""}</div>${isOpen ? quizPlayer(q) : ""}`; };
+  const qDone = qs.filter((q) => (q.done || q.archived) && !(qOpen && qOpen.id === q.id));
+  const qBody = `<div class="list">${qs.filter((q) => !qDone.includes(q)).map(qRow).join("") || '<p class="muted">Tout est fait ✨</p>'}</div>${qDone.length ? `<details style="margin-top:10px"><summary class="muted">${qDone.length} quiz fait(s) ou rangé(s)</summary><div class="list" style="margin-top:8px">${qDone.map(qRow).join("")}</div></details>` : ""}
+    <p class="muted" style="margin:10px 0 0">Les nouveaux quiz sont préparés par Claude dans <a href="${COURS_URL}" target="_blank" rel="noopener">ton tableau de bord Claude ↗</a>.</p>`;
+  // à revoir (cours cochés depuis plus de 3 semaines)
+  const ago = (iso) => iso ? Math.round((parseISO(t) - parseISO(iso.slice(0, 10))) / 864e5) : null;
+  const rev = [...C.cours.map((c) => ({ ...c, k: "cours" })), ...C.rattrapage.map((c) => ({ ...c, k: "ratt" }))].filter((c) => c.done && c.doneAt && ago(c.doneAt) >= 21 && c.doneAt.slice(0, 10) !== "2026-12-15").sort((a, b) => ago(b.doneAt) - ago(a.doneAt));
+  const revBody = rev.length ? `<div class="list">${rev.map((c) => `<div class="item"><div class="grow">${esc(c.label)} <span class="muted">· ${esc(c.ue)} · vu il y a ${ago(c.doneAt)} j</span></div><button class="btn small" data-relu="${c.k}:${c.id}">Relu aujourd'hui</button></div>`).join("")}</div>` : '<p class="muted">Rien à revoir pour l\'instant.</p>';
+  // cours automne
+  const ues = [...new Set(C.cours.map((c) => c.ue))];
+  const coursBody = ues.map((u) => `<h4 style="margin:12px 0 6px;color:var(--mut)">${esc(u)}</h4><div class="list">${C.cours.filter((c) => c.ue === u).map((c) => `<div class="item ${c.done ? "done" : ""}">${chk(c.done, `data-cours="${c.id}"`)}<div class="grow">${esc(c.label)}</div></div>`).join("")}</div>`).join("");
+  // cours printemps
+  const cpBody = `<form class="form" id="cpm"><input name="m" placeholder="Nouvelle matière…"><button class="btn primary">+ Matière</button></form>` +
+    (C.cp.matieres.map((m) => `<h4 style="margin:12px 0 6px;color:var(--mut)">${esc(m.label)} <button class="link x" style="opacity:.6" data-cpmdel="${m.id}">✕</button></h4><div class="list">${C.cp.cours.filter((c) => c.matiereId === m.id).map((c) => `<div class="item ${c.roneo && c.fiche ? "done" : ""}"><div class="grow">${esc(c.label)}</div>
+      <label class="row muted">${chk(c.roneo, `data-cpr="${c.id}"`)} Ronéo</label><label class="row muted">${chk(c.fiche, `data-cpf="${c.id}"`)} Fiche</label><button class="link x" data-cpdel="${c.id}">✕</button></div>`).join("")}
+      <form class="row" data-cpadd="${m.id}"><input name="c" placeholder="Nouveau cours…" style="flex:1"><button class="btn small">+ Cours</button></form></div>`).join("") || '<p class="muted">Ajoute ta première matière pour suivre le semestre.</p>');
+  // rattrapage
+  const weeks = [...new Set(C.rattrapage.map((r) => r.week))].sort();
+  const rattBody = weeks.map((w) => { const its = C.rattrapage.filter((r) => r.week === w); return `<h4 style="margin:12px 0 6px;color:var(--mut)">${esc(its[0].weekLabel)}</h4><div class="list">${its.map((r) => `<div class="item ${r.done ? "done" : ""}">${chk(r.done, `data-ratt="${r.id}"`)}<div class="grow">${esc(r.label)} <span class="muted">· ${esc(r.ue)}</span></div></div>`).join("")}</div>`; }).join("");
+  // intérim
+  const jobs = [...C.jobs].sort((a, b) => a.date.localeCompare(b.date)), jUp = jobs.filter((j) => j.date >= t), jPast = jobs.filter((j) => j.date < t);
+  const jobItem = (j) => `<div class="item"><div class="grow">Mission intérim en officine<div class="muted">${dayLbl(j.date)}, ${esc(j.horaires)} · ${fmtHd(parseH(j.horaires))} ${j.date >= t ? badge(daysTo(j.date)) : ""}</div></div><button class="link x" data-jdel="${j.id}">✕</button></div>`;
+  const jobBody = `<form class="form" id="jf"><input name="d" type="date"><input name="h" placeholder="horaires, ex : 8h30-12h00 + 14h30-19h00"><button class="btn primary">+ Mission</button></form>
+    <div class="list">${jUp.map(jobItem).join("") || '<p class="muted">Aucune mission à venir</p>'}</div>${jPast.length ? `<details style="margin-top:10px"><summary class="muted">${jPast.length} mission(s) passée(s)</summary><div class="list" style="margin-top:8px">${jPast.map(jobItem).join("")}</div></details>` : ""}`;
+  // pharmacie
+  const dp = [...C.dauph].sort((a, b) => a.date.localeCompare(b.date)), months = [];
+  for (let k = 0; k < 3; k++) { const d = new Date(new Date().getFullYear(), new Date().getMonth() + k, 1), ym = iso(d).slice(0, 7);
+    const its = dp.filter((x) => x.date.startsWith(ym)), tot = its.reduce((a, x) => a + (+x.h || parseH(x.horaires)), 0), dn = its.filter((x) => x.date < t).reduce((a, x) => a + (+x.h || parseH(x.horaires)), 0);
+    months.push(`<div class="glass card" style="padding:12px"><div class="muted">${MOIS[d.getMonth()]} ${d.getFullYear()}</div><div class="big">${fmtHd(tot)}</div><div class="muted" style="font-size:12px">${its.length} jour(s)${dn ? " · déjà faites : " + fmtHd(dn) : ""}</div></div>`); }
+  const dItem = (x) => `<div class="item"><div class="grow">${dayLbl(x.date)}, ${esc(x.horaires)} <span class="muted">· ${fmtHd(+x.h || parseH(x.horaires))}</span>${x.note ? `<div class="muted" style="font-size:12px">${esc(x.note)}</div>` : ""}</div>${x.date >= t ? badge(daysTo(x.date)) : ""}<button class="link x" data-ddel="${x.id}">✕</button></div>`;
+  const dBody = `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:12px">${months.join("")}</div>
+    <form class="form" id="df"><input name="d" type="date"><input name="h" placeholder="horaires, ex : 8h30-12h30 + 14h30-19h"><button class="btn primary">+ Jour</button></form>
+    <details><summary class="muted">Jours à venir (${dp.filter((x) => x.date >= t).length}) et passés</summary><div class="list" style="margin-top:8px">${dp.filter((x) => x.date >= t).map(dItem).join("")}</div>
+    <details style="margin-top:8px"><summary class="muted">${dp.filter((x) => x.date < t).length} jour(s) passé(s)</summary><div class="list" style="margin-top:8px">${dp.filter((x) => x.date < t).map(dItem).join("")}</div></details></details>`;
+  // thèse
+  const eDone = C.etapes.filter((e) => e.done).length, pct = C.etapes.length ? (eDone / C.etapes.length) * 100 : 0;
+  const tBody = `<p style="margin:0 0 10px"><b>Sujet :</b> ${esc(C.these)}</p><div class="row" style="margin-bottom:10px">${ring(pct, 70)}<span class="muted">${eDone} / ${C.etapes.length} étapes cochées</span></div>
+    <div class="list">${C.etapes.map((e) => `<div class="item ${e.done ? "done" : ""}">${chk(e.done, `data-etape="${e.id}"`)}<div class="grow">${esc(e.label)} <span class="muted">· ${esc(e.kind)}</span></div></div>`).join("")}</div>`;
+  // entraînement
+  const lBody = `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">${C.links.map((g) => `<div class="glass card" style="padding:14px"><b>${esc(g.t)}</b><div class="row" style="margin-top:8px">${g.items.map((l) => `<a class="btn small" href="${esc(l.h)}" target="_blank" rel="noopener" style="text-decoration:none">${esc(l.t)} ↗</a>`).join("")}</div></div>`).join("")}</div>`;
+  const cnt = (arr) => `${arr.filter((x) => x.done).length} / ${arr.length}`;
+  const nextE = ech.filter((e) => !e.done && daysTo(e.date) >= 0);
+  $("#main").innerHTML = head("Mes cours", "Officine · 5e année : cours, planning, quiz, missions et thèse") +
+    `<div class="grid" style="margin-bottom:16px">${[["Échéances", cnt(C.echeances)], ["Quiz à faire", qTodo.length], ["À revoir", rev.length], ["Cours automne", cnt(C.cours)], ["Rattrapage 4A", cnt(C.rattrapage)], ["Thèse", Math.round(pct) + " %"]].map(([l, v]) => `<div class="glass card" style="padding:14px"><div class="muted">${l}</div><div class="big" style="font-size:26px">${v}</div></div>`).join("")}</div>
+    <div class="list" style="gap:14px">
+    ${card("plan", "Planning des prochains jours", cnt(C.plan), planBody)}
+    ${card("ech", "Échéances", nextE.length + " à venir", echBody)}
+    ${card("quiz", "Quiz du lendemain", qTodo.length ? qTodo.length + " à faire" : "à jour", qBody)}
+    ${card("revoir", "À revoir", rev.length, revBody, rev.length > 0)}
+    ${card("cp", "Cours semestre de printemps 5A", `${C.cp.cours.filter((c) => c.roneo && c.fiche).length} / ${C.cp.cours.length}`, cpBody)}
+    ${card("cours", "Cours semestre automne 5A", cnt(C.cours), coursBody, false)}
+    ${card("ratt", "Rattrapage UE 4A", cnt(C.rattrapage), rattBody, false)}
+    ${card("job", "Missions d'intérim", jUp.length + " à venir", jobBody, false)}
+    ${card("dauph", "Pharmacie du Dauphiné", fmtHd(dp.reduce((a, x) => a + (+x.h || parseH(x.horaires)), 0)) + " au total", dBody)}
+    ${card("these", "Suivi de thèse", `${eDone} / ${C.etapes.length}`, tBody, false)}
+    ${card("train", "Entraînement", "banques · ateliers", lBody, false)}</div>`;
+  const M = $("#main");
+  if (!M._fold) M._fold = true, M.addEventListener("toggle", (e) => { const f = e.target.dataset && e.target.dataset.fold; if (f) { ((S.ui ||= {}).fold ||= {})[f] = e.target.open; save(); } }, true);
+  const find = (arr, id) => arr.find((x) => x.id === id);
+  const flip = (it) => { it.done = !it.done; if ("doneAt" in it || it.done) it.doneAt = it.done ? new Date().toISOString() : null; };
+  M.onclick = (e) => {
+    const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
+    if (d.ech) { const x = find(C.echeances, d.ech); x.done = !x.done; }
+    else if (d.echdel) { if (!confirm("Supprimer cette échéance ?")) return; C.echeances = C.echeances.filter((x) => x.id !== d.echdel); }
+    else if (d.plan) { const x = find(C.plan, d.plan); x.done = !x.done; }
+    else if (d.pmv) { const x = find(C.plan, d.pmv); x.day = iso(addDays(parseISO(x.day), +d.by)); }
+    else if (d.pdel) C.plan = C.plan.filter((x) => x.id !== d.pdel);
+    else if (d.cours) flip(find(C.cours, d.cours));
+    else if (d.ratt) flip(find(C.rattrapage, d.ratt));
+    else if (d.relu) { const [k, id] = d.relu.split(":"); const x = find(k === "cours" ? C.cours : C.rattrapage, id); x.doneAt = new Date().toISOString(); }
+    else if (d.etape) { const x = find(C.etapes, d.etape); x.done = !x.done; }
+    else if (d.cpr) { const x = find(C.cp.cours, d.cpr); x.roneo = !x.roneo; }
+    else if (d.cpf) { const x = find(C.cp.cours, d.cpf); x.fiche = !x.fiche; }
+    else if (d.cpdel) C.cp.cours = C.cp.cours.filter((x) => x.id !== d.cpdel);
+    else if (d.cpmdel) { if (!confirm("Supprimer cette matière et ses cours ?")) return; C.cp.matieres = C.cp.matieres.filter((x) => x.id !== d.cpmdel); C.cp.cours = C.cp.cours.filter((x) => x.matiereId !== d.cpmdel); }
+    else if (d.jdel) C.jobs = C.jobs.filter((x) => x.id !== d.jdel);
+    else if (d.ddel) C.dauph = C.dauph.filter((x) => x.id !== d.ddel);
+    else if (d.qopen) { qOpen = qOpen && qOpen.id === d.qopen && qOpen.mode === d.mode ? null : { id: d.qopen, mode: d.mode }; qSel = {}; return renderCours(); }
+    else if (d.qarch) find(C.quiz, d.qarch).archived = true;
+    else if (d.qfix) { const q = find(C.quiz, d.qfix); q.score = q.quiz.filter((x, i) => sameSet(qSel[i], x.correct)).length; q.wrong = q.quiz.map((x, i) => (sameSet(qSel[i], x.correct) ? -1 : i)).filter((i) => i >= 0); q.done = true; q.answers = qSel; }
+    else if (d.qagain) { const q = find(C.quiz, d.qagain); delete q.answers; q.done = false; qSel = {}; }
+    else if (d.qexo) { find(C.quiz, d.qexo).exoShown = true; }
+    else if (d.qclose) qOpen = null;
+    else return;
+    commit();
+  };
+  M.onchange = (e) => { const c = e.target; if (c.dataset.qq != null) { const qi = +c.dataset.qq, ci = +c.dataset.qc; const s = new Set(qSel[qi] || []); c.checked ? s.add(ci) : s.delete(ci); qSel[qi] = [...s]; } };
+  M.onsubmit = (e) => {
+    e.preventDefault(); const f = new FormData(e.target), id = e.target.id, g = (k) => String(f.get(k) || "").trim();
+    if (id === "echf" && g("l") && g("d")) C.echeances.push({ id: uid(), label: g("l"), tag: g("t") || "Échéance", date: g("d"), dateLabel: dayLbl(g("d")), done: false });
+    else if (id === "plf" && g("l") && g("d")) C.plan.push({ id: uid(), label: g("l"), ue: g("u"), day: g("d"), type: "Créneau", h: +g("h") || 0, done: false });
+    else if (id === "cpm" && g("m")) C.cp.matieres.push({ id: uid(), label: g("m") });
+    else if (e.target.dataset.cpadd && g("c")) C.cp.cours.push({ id: uid(), matiereId: e.target.dataset.cpadd, label: g("c"), roneo: false, fiche: false });
+    else if (id === "jf" && g("d") && g("h")) C.jobs.push({ id: uid(), date: g("d"), horaires: g("h") });
+    else if (id === "df" && g("d") && g("h")) C.dauph.push({ id: uid(), date: g("d"), horaires: g("h"), h: parseH(g("h")) });
+    else return;
+    commit();
+  };
+}
+const sameSet = (a, b) => { a = [...(a || [])].sort(); b = [...(b || [])].sort(); return a.length === b.length && a.every((x, i) => x === b[i]); };
+function quizPlayer(q) {
+  if (qOpen.mode === "exo") { const x = q.exercice || {};
+    return `<div class="glass card" style="width:100%;margin-top:8px">${x.titre ? `<h3>${esc(x.titre)}</h3>` : ""}<div style="white-space:pre-wrap">${esc(x.enonce || "")}</div>${(x.questions || []).length ? `<div style="white-space:pre-wrap;margin-top:8px">${esc(x.questions.join("\n"))}</div>` : ""}
+      ${q.exoShown ? `<h4 style="margin:12px 0 4px">Correction</h4><div style="white-space:pre-wrap" class="muted">${esc(x.correction || "")}</div>` : `<button class="btn primary small" style="margin-top:10px" data-qexo="${q.id}">Afficher la correction</button>`}</div>`; }
+  const ans = q.done ? q.answers || {} : qSel, fixed = q.done && q.answers;
+  return `<div class="glass card" style="width:100%;margin-top:8px;display:flex;flex-direction:column;gap:14px">${q.quiz.map((x, qi) => { const ok = fixed && sameSet(ans[qi], x.correct);
+    return `<div><b>${qi + 1}. ${esc(x.q)}</b>${(x.choices || []).map((c, ci) => { const sel = (ans[qi] || []).includes(ci), good = (x.correct || []).includes(ci);
+      const bg = fixed ? (good && sel ? "rgba(126,227,160,.25)" : good ? "rgba(126,227,160,.1)" : sel ? "rgba(255,138,154,.25)" : "") : "";
+      return `<label class="row" style="padding:6px 8px;border-radius:8px;margin-top:4px;background:${bg};cursor:pointer"><input type="checkbox" data-qq="${qi}" data-qc="${ci}" ${sel ? "checked" : ""} ${fixed ? "disabled" : ""}> ${"ABCDEFGH"[ci]}. ${esc(c)}</label>`; }).join("")}
+      ${fixed ? `<div class="muted" style="margin-top:4px"><b style="color:${ok ? "#9ff0b8" : "#ff9aa8"}">${ok ? "Juste." : "Raté."}</b> ${esc(x.explication || "")}</div>` : ""}</div>`; }).join("")}
+    <div class="row">${fixed ? `<b>${q.score} / ${q.quiz.length} justes</b><button class="btn small" data-qagain="${q.id}">Recommencer</button><button class="btn small" data-qclose="1">Fermer</button>` : `<button class="btn primary" data-qfix="${q.id}">Corriger</button>`}</div></div>`;
+}
+
+/* import chiffré : lien womendiff.fr/#import=<clé> (la clé n'est jamais envoyée au serveur) */
+async function importCours() {
+  const m = location.hash.match(/^#import=([\w-]+)/); if (!m) return false;
+  try {
+    const b64 = (await (await fetch("/assets/cours.enc", { cache: "no-store" })).text()).trim();
+    const raw = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    const kb = Uint8Array.from(atob(m[1].replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - (m[1].length % 4)) % 4)), (c) => c.charCodeAt(0));
+    const key = await crypto.subtle.importKey("raw", kb, "AES-GCM", false, ["decrypt"]);
+    const data = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: raw.slice(0, 12) }, key, raw.slice(12))));
+    if (S.cours && !confirm("Tes cours sont déjà importés. Les remplacer par la version de ton tableau Claude ?")) { history.replaceState(null, "", "/#cours"); return true; }
+    S.cours = data; save(); history.replaceState(null, "", "/#cours"); view = "cours";
+    toast("🎓 Tes cours ont été importés"); return true;
+  } catch (e) { history.replaceState(null, "", "/"); toast("Lien d'import invalide"); return false; }
 }
 
 function renderCorps() {
@@ -550,7 +715,8 @@ function render() {
   document.querySelectorAll("#nav a").forEach((a) => a.classList.toggle("on", a.dataset.k === view));
   const views = { dashboard: renderDashboard, today: renderToday, week: renderWeek, tasks: renderTasks, year: renderYear, wheel: renderWheel, goals: renderGoals, habits: renderHabits, repas: renderRepas, livres: renderBooks, cours: renderCours, corps: renderCorps };
   if (views[view]) views[view](); else if (LISTS[view]) renderList(view); else { view = "dashboard"; renderDashboard(); }
-  window.scrollTo(0, 0);
+  if (render.last !== view) window.scrollTo(0, 0);
+  render.last = view;
 }
 
 (function bokeh() {
