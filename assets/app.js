@@ -50,6 +50,7 @@ async function boot() {
   const d = await fetch("/api/data/state").then((r) => r.json());
   S = Object.assign(structuredClone(EMPTY), d.state || {});
   $("#me").textContent = st.name || "";
+  if (S.cours || S.work) work();
   $("#login").hidden = true; $("#app").hidden = false;
   view = location.hash.slice(1) || "dashboard";
   if (location.hash.startsWith("#import=")) { await importCours(); view = location.hash.slice(1) || "dashboard"; }
@@ -124,12 +125,14 @@ const NAV = [
   ["Vie", [["argent", "€", "Argent"], ["livres", "❏", "Bibliothèque"], ["voyages", "✈", "Voyages"], ["maison", "⌂", "Maison"], ["proches", "♡", "Proches"]]],
 ];
 function buildNav() {
-  const nav = S.cours ? [...NAV.slice(0, 1), ["Études", [["cours", "🎓", "Mes cours"]]], ...NAV.slice(1)] : NAV;
+  const nav = [...NAV.slice(0, 1), ["Travail", [["travail", "💼", "Mon travail"]]], ...(S.cours ? [["Études", [["cours", "🎓", "Mes cours"]]]] : []), ...NAV.slice(1)];
   $("#nav").innerHTML = nav.map(([t, items]) => (t ? `<h4>${t}</h4>` : "") +
     items.map(([k, i, l]) => `<a href="#${k}" data-k="${k}"><i>${i}</i>${l}</a>`).join("")).join("");
 }
 window.addEventListener("hashchange", async () => { if (location.hash.startsWith("#import=")) { if (!$("#app").hidden) { await importCours(); buildNav(); render(); } return; } view = location.hash.slice(1) || "dashboard"; $("#side").classList.remove("open"); render(); });
 $("#burger").onclick = () => $("#side").classList.toggle("open");
+$("#backdrop").onclick = () => $("#side").classList.remove("open");
+const isMobile = () => matchMedia("(max-width:860px)").matches;
 
 /* ───────── listes génériques ───────── */
 const LISTS = {
@@ -262,25 +265,40 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal
 
 /* ───────── vues ───────── */
 const H0 = 7, H1 = 23, PX = 48;
+let mDay = null;
 function renderWeek() {
-  const days = [...Array(7)].map((_, i) => addDays(weekStart, i)), t = today();
+  const all7 = [...Array(7)].map((_, i) => addDays(weekStart, i)), t = today();
+  if (!mDay || mDay < iso(weekStart) || mDay > iso(all7[6])) mDay = all7.some((d) => iso(d) === t) ? t : iso(weekStart);
+  const days = isMobile() ? all7.filter((d) => iso(d) === mDay) : all7;
   const end = addDays(weekStart, 6);
   const range = `${weekStart.getDate()} ${weekStart.getMonth() !== end.getMonth() ? MC[weekStart.getMonth()] + " " : ""}– ${end.getDate()} ${MOIS[end.getMonth()]} ${end.getFullYear()}`;
   $("#main").innerHTML = head("Ma semaine", "Glisse un rendez-vous pour le déplacer, clique pour le modifier",
     `<div class="row"><button class="btn" id="wp">‹</button><button class="btn" id="wt">Aujourd'hui</button><button class="btn" id="wn">›</button><button class="btn" id="wics" title="Importer un emploi du temps (.ics)">⇪ .ics</button><button class="btn primary" id="wa">+ Rendez-vous</button></div>`) +
     quickBar() + `<h2 style="margin:0 0 10px">${range}</h2>
     <div class="cats">${Object.values(CATS).map(([l, c]) => `<span class="pill" style="background:${c}">${l}</span>`).join("")}</div>
-    <div class="glass week"><div class="wk"><div></div>${days.map((d, i) => `<div class="dh ${iso(d) === t ? "today" : ""}">${JC[i]}<b>${d.getDate()}</b></div>`).join("")}
+    <div class="daystrip">${all7.map((d, i) => `<button data-mday="${iso(d)}" class="${iso(d) === mDay ? "on" : ""} ${iso(d) === t ? "today" : ""}">${JC[i]}<b>${d.getDate()}</b></button>`).join("")}</div>
+    <div class="glass week"><div class="wk" style="grid-template-columns:46px repeat(${days.length},minmax(110px,1fr))"><div></div>${days.map((d) => `<div class="dh ${iso(d) === t ? "today" : ""}">${JC[(d.getDay() + 6) % 7]}<b>${d.getDate()}</b></div>`).join("")}
     <div class="hours">${[...Array(H1 - H0)].map((_, i) => `<div class="hour">${H0 + i} h</div>`).join("")}</div>
     ${days.map((d) => `<div class="col ${iso(d) === t ? "today" : ""}" data-date="${iso(d)}" style="height:${(H1 - H0) * PX}px"></div>`).join("")}</div></div>`;
   days.forEach((d) => {
     const col = $(`.col[data-date="${iso(d)}"]`);
-    S.events.filter((e) => e.date === iso(d)).forEach((e) => col.appendChild(evEl(e)));
+    const list = [...S.events.filter((e) => e.date === iso(d)), ...workEvents(iso(d))].sort((a, b) => toMin(a.start) - toMin(b.start));
+    // chevauchements : les rendez-vous qui se croisent se partagent la largeur
+    let cluster = [], cEnd = -1;
+    const flush = () => { const lanes = []; cluster.forEach((e) => { let l = lanes.findIndex((end) => end <= toMin(e.start)); if (l < 0) { l = lanes.length; lanes.push(0); } lanes[l] = toMin(e.end); e._lane = l; });
+      cluster.forEach((e) => { e._lanes = lanes.length; }); cluster = []; };
+    list.forEach((e) => { if (toMin(e.start) >= cEnd) { flush(); cEnd = -1; } cluster.push(e); cEnd = Math.max(cEnd, toMin(e.end)); }); flush();
+    list.forEach((e) => { const el = evEl(e); if (e._lanes > 1) { const w = 100 / e._lanes; el.style.left = `calc(${e._lane * w}% + 3px)`; el.style.right = "auto"; el.style.width = `calc(${w}% - 6px)`; } delete e._lane; delete e._lanes; col.appendChild(el); });
     if (iso(d) === t) { const n = new Date(), m = n.getHours() * 60 + n.getMinutes(); if (m >= H0 * 60 && m <= H1 * 60) col.insertAdjacentHTML("beforeend", `<div class="now" style="top:${((m - H0 * 60) / 60) * PX}px"></div>`); }
   });
-  $("#wp").onclick = () => { weekStart = addDays(weekStart, -7); render(); };
-  $("#wn").onclick = () => { weekStart = addDays(weekStart, 7); render(); };
-  $("#wt").onclick = () => { weekStart = monday(new Date()); render(); };
+  document.querySelectorAll("[data-mday]").forEach((b) => (b.onclick = () => { mDay = b.dataset.mday; render(); }));
+  const wkEl = $(".week"); let tx = null;
+  wkEl.addEventListener("touchstart", (e) => { tx = e.touches[0].clientX; }, { passive: true });
+  wkEl.addEventListener("touchend", (e) => { if (tx == null || !isMobile()) return; const dx = e.changedTouches[0].clientX - tx; tx = null;
+    if (Math.abs(dx) < 60) return; const nd = iso(addDays(parseISO(mDay), dx < 0 ? 1 : -1)); mDay = nd; weekStart = monday(parseISO(nd)); render(); });
+  $("#wp").onclick = () => { weekStart = addDays(weekStart, -7); mDay = null; render(); };
+  $("#wn").onclick = () => { weekStart = addDays(weekStart, 7); mDay = null; render(); };
+  $("#wt").onclick = () => { weekStart = monday(new Date()); mDay = null; render(); };
   $("#wa").onclick = () => editEvent();
   $("#wics").onclick = () => { const inp = document.createElement("input"); inp.type = "file"; inp.accept = ".ics,text/calendar";
     inp.onchange = async () => { const f = inp.files[0]; if (!f) return; const n = mergeEvents(parseICS(await f.text())); toast(`📅 ${n} cours importé(s) ou mis à jour`); commit(); }; inp.click(); };
@@ -297,6 +315,8 @@ function evEl(e) {
   el.style.background = (CATS[e.cat] || CATS.moi)[1];
   el.innerHTML = `<b>${esc(e.title)}</b>${e.start} – ${e.end}${e.place ? `<div style="opacity:.75">${esc(e.place)}</div>` : ""}`;
   if (e.note) el.title = e.note;
+  if (e.virtual) { el.style.cursor = "pointer"; el.style.opacity = ".92"; el.innerHTML = `<b>💼 ${esc(e.title)}</b>${e.start} – ${e.end}`; el.onclick = () => (location.hash = "#travail"); return el; }
+  if (isMobile()) { el.onclick = () => editEvent(e); return el; }
   let sx, sy, moved = false, origTop;
   el.addEventListener("pointerdown", (p) => { sx = p.clientX; sy = p.clientY; moved = false; origTop = parseFloat(el.style.top); el.setPointerCapture(p.pointerId); });
   el.addEventListener("pointermove", (p) => {
@@ -319,14 +339,14 @@ const evSort = (a, b) => (a.date + a.start).localeCompare(b.date + b.start);
 function habitsToday(d = today()) { const done = S.habitLog[d] || []; return [S.habits.filter((h) => done.includes(h.id)).length, S.habits.length]; }
 
 function renderDashboard() {
-  const t = today(), evs = S.events.filter((e) => e.date === t).sort(evSort), open = S.tasks.filter((x) => !x.done);
+  const t = today(), evs = [...S.events.filter((e) => e.date === t), ...workEvents(t)].sort(evSort), open = S.tasks.filter((x) => !x.done);
   const [hd, ht] = habitsToday(), gAvg = S.goals.length ? Math.round(S.goals.reduce((a, g) => a + goalPct(g), 0) / S.goals.length) : 0;
   const d = new Date(), start = new Date(d.getFullYear(), 0, 1), dayN = Math.floor((d - start) / 864e5) + 1;
   const upcoming = S.events.filter((e) => e.date > t).sort(evSort).slice(0, 5);
   $("#main").innerHTML = head(`Bonjour 💜`, `${JOURS[(d.getDay() + 6) % 7]} ${d.getDate()} ${MOIS[d.getMonth()]} · jour ${dayN} de l'année`) + quickBar() +
     `<div class="glass card" style="margin-bottom:16px"><p class="quote">${esc(quote())}</p></div>` +
     `<div class="grid">
-     <div class="glass card"><h3>Aujourd'hui</h3>${evs.map((e) => `<div class="item"><span class="pill" style="background:${CATS[e.cat][1]}">${e.start}</span><div class="grow">${esc(e.title)}</div></div>`).join("") || '<p class="muted">Aucun rendez-vous</p>'}</div>
+     <div class="glass card"><h3>Aujourd'hui</h3>${evs.map((e) => `<div class="item"><span class="pill" style="background:${(CATS[e.cat] || CATS.moi)[1]}">${e.start}</span><div class="grow">${esc(e.title)}</div></div>`).join("") || '<p class="muted">Aucun rendez-vous</p>'}</div>
      <div class="glass card"><h3>Tâches</h3><div class="big">${open.length}</div><p class="muted">à faire</p>${open.slice(0, 3).map((x) => `<div class="muted">• ${esc(x.title)}</div>`).join("")}</div>
      <div class="glass card"><h3>Habitudes du jour</h3><div class="big">${hd}/${ht}</div><div class="bar"><i style="width:${ht ? (hd / ht) * 100 : 0}%"></i></div></div>
      <div class="glass card"><h3>Objectifs</h3><div class="big">${gAvg} %</div><p class="muted">progression moyenne sur ${S.goals.length} objectif(s)</p></div>
@@ -343,11 +363,11 @@ function renderDashboard() {
 }
 
 function renderToday() {
-  const t = today(), evs = S.events.filter((e) => e.date === t).sort(evSort), done = (S.habitLog[t] ||= []);
+  const t = today(), evs = [...S.events.filter((e) => e.date === t), ...workEvents(t)].sort(evSort), done = (S.habitLog[t] ||= []);
   const tasks = S.tasks.filter((x) => !x.done && (!x.due || x.due <= t));
   $("#main").innerHTML = head("Aujourd'hui", new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })) + quickBar() +
     `<div class="glass card" style="margin-bottom:16px"><p class="quote">${esc(quote())}</p></div>` +
-    `<div class="grid"><div class="glass card"><h3>Agenda</h3>${evs.map((e) => `<div class="item"><span class="pill" style="background:${CATS[e.cat][1]}">${e.start} – ${e.end}</span><div class="grow">${esc(e.title)}</div></div>`).join("") || '<p class="muted">Journée libre ✨</p>'}</div>
+    `<div class="grid"><div class="glass card"><h3>Agenda</h3>${evs.map((e) => `<div class="item"><span class="pill" style="background:${(CATS[e.cat] || CATS.moi)[1]}">${e.start} – ${e.end}</span><div class="grow">${esc(e.title)}</div></div>`).join("") || '<p class="muted">Journée libre ✨</p>'}</div>
      <div class="glass card"><h3>À faire</h3>${tasks.map((x) => `<div class="item"><button class="chk" data-task="${x.id}"></button><div class="grow">${esc(x.title)}</div></div>`).join("") || '<p class="muted">Tout est fait 🎉</p>'}</div>
      <div class="glass card"><h3>Habitudes</h3>${S.habits.map((h) => `<div class="item ${done.includes(h.id) ? "done" : ""}"><button class="chk ${done.includes(h.id) ? "on" : ""}" data-hab="${h.id}">${done.includes(h.id) ? "✓" : ""}</button><div class="grow">${esc(h.name)}</div></div>`).join("") || '<p class="muted">Ajoute tes habitudes dans Santé → Habitudes</p>'}</div>
      <div class="glass card"><h3>Humeur</h3><div class="row">${MOODS.map(([l, c], i) => `<button class="btn small" data-mood="${i + 1}" style="${S.mood[t] == i + 1 ? `background:${c};color:#2a1050` : ""}">${l}</button>`).join("")}</div></div>
@@ -635,6 +655,12 @@ function editNutri() {
   $("#n-ok").onclick = () => { S.nutri = { kcal: +$("#n-k").value || 2000, p: +$("#n-p").value || 0, g: +$("#n-g").value || 0, l: +$("#n-l").value || 0 }; closeModal(); commit(); };
 }
 
+/* ───────── Mes cours (tableau de bord officine de Justine, importé dans son compte) ───────── */
+const COURS_URL = "https://claude.ai/artifact/6etdr9LFJD4UMC2sQ4pyGY";
+const parseH = (s) => { let t = 0; for (const m of String(s).matchAll(/(\d{1,2})h(\d{2})?\s*-\s*(\d{1,2})h(\d{2})?/g)) t += Math.max(0, (+m[3] + (+m[4] || 0) / 60) - (+m[1] + (+m[2] || 0) / 60)); return t; };
+const fmtHd = (h) => (Math.round(h * 100) / 100).toString().replace(".", ",") + " h";
+const daysTo = (d) => Math.round((parseISO(d) - parseISO(today())) / 864e5);
+const dayLbl = (d) => { const x = parseISO(d); return `${JC[(x.getDay() + 6) % 7]} ${x.getDate()} ${MC[x.getMonth()]}`; };
 function badge(n) {
   if (n < 0) return `<span class="pill" style="background:#ff9aa8">passé</span>`;
   if (n === 0) return `<span class="pill" style="background:var(--gold)">aujourd'hui</span>`;
@@ -726,8 +752,7 @@ function renderCours() {
     ${card("cp", "Cours semestre de printemps 5A", `${C.cp.cours.filter((c) => c.roneo && c.fiche).length} / ${C.cp.cours.length}`, cpBody)}
     ${card("cours", "Cours semestre automne 5A", cnt(C.cours), coursBody, false)}
     ${card("ratt", "Rattrapage UE 4A", cnt(C.rattrapage), rattBody, false)}
-    ${card("job", "Missions d'intérim", jUp.length + " à venir", jobBody, false)}
-    ${card("dauph", "Pharmacie du Dauphiné", fmtHd(dp.reduce((a, x) => a + (+x.h || parseH(x.horaires)), 0)) + " au total", dBody)}
+    <div class="glass card"><div class="row" style="justify-content:space-between"><span>💼 Tes heures à la pharmacie et tes missions d'intérim sont dans <b>Mon travail</b>.</span><a class="btn small" href="#travail" style="text-decoration:none">Ouvrir</a></div></div>
     ${card("these", "Suivi de thèse", `${eDone} / ${C.etapes.length}`, tBody, false)}
     ${card("train", "Entraînement", "banques · ateliers", lBody, false)}</div>`;
   const M = $("#main");
@@ -799,9 +824,70 @@ async function importCours() {
     const data = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: raw.slice(0, 12) }, key, raw.slice(12))));
     if (data.events) { const n = mergeEvents(data.events); save(); weekStart = monday(parseISO(data.events[0].date)); history.replaceState(null, "", "/#week"); view = "week"; toast(`📅 ${n} cours ajoutés à ton agenda`); return true; }
     if (S.cours && !confirm("Tes cours sont déjà importés. Les remplacer par la version de ton tableau Claude ?")) { history.replaceState(null, "", "/#cours"); return true; }
-    S.cours = data; save(); history.replaceState(null, "", "/#cours"); view = "cours";
+    S.cours = data; if (!S.work) work(); save(); history.replaceState(null, "", "/#cours"); view = "cours";
     toast("🎓 Tes cours ont été importés"); return true;
   } catch (e) { history.replaceState(null, "", "/"); toast("Lien d'import invalide"); return false; }
+}
+
+/* ───────── Mon travail : lieux de travail, jours et heures ───────── */
+function work() {
+  if (!S.work) {
+    S.work = { places: [], days: [] };
+    if (S.cours && (S.cours.dauph || []).length) { S.work.places.push({ id: "dauph", name: "Pharmacie du Dauphiné" });
+      S.cours.dauph.forEach((x) => S.work.days.push({ id: x.id, placeId: "dauph", date: x.date, horaires: x.horaires, note: x.note || "" })); }
+    if (S.cours && (S.cours.jobs || []).length) { S.work.places.push({ id: "interim", name: "Missions d'intérim" });
+      S.cours.jobs.forEach((x) => S.work.days.push({ id: x.id, placeId: "interim", date: x.date, horaires: x.horaires, note: "" })); }
+  }
+  return S.work;
+}
+const segs = (h) => [...String(h).matchAll(/(\d{1,2})h(\d{2})?\s*-\s*(\d{1,2})h(\d{2})?/g)].map((m) => [`${pad(+m[1])}:${m[2] || "00"}`, `${pad(+m[3])}:${m[4] || "00"}`]);
+function workEvents(d) {
+  if (!S.work) return [];
+  return S.work.days.filter((x) => x.date === d).flatMap((x) => { const pl = S.work.places.find((p) => p.id === x.placeId);
+    return segs(x.horaires).map(([a, b], i) => ({ id: `w-${x.id}-${i}`, title: pl ? pl.name : "Travail", date: d, start: a, end: b, cat: "travail", virtual: true })); });
+}
+let workEdit = null;
+function renderTravail() {
+  const W = work(), t = today(), ym = t.slice(0, 7);
+  const hoursOf = (x) => parseH(x.horaires);
+  const monthTot = W.days.filter((x) => x.date.startsWith(ym)).reduce((a, x) => a + hoursOf(x), 0);
+  const next = W.days.filter((x) => x.date >= t).sort((a, b) => a.date.localeCompare(b.date))[0];
+  const placeCard = (pl) => {
+    const ds = W.days.filter((x) => x.placeId === pl.id).sort((a, b) => a.date.localeCompare(b.date)), up = ds.filter((x) => x.date >= t), past = ds.filter((x) => x.date < t);
+    const months = [0, 1, 2].map((k) => { const d = new Date(new Date().getFullYear(), new Date().getMonth() + k, 1), key = iso(d).slice(0, 7), its = ds.filter((x) => x.date.startsWith(key));
+      const tot = its.reduce((a, x) => a + hoursOf(x), 0), dn = its.filter((x) => x.date < t).reduce((a, x) => a + hoursOf(x), 0);
+      return `<div class="glass card" style="padding:12px"><div class="muted">${MOIS[d.getMonth()]} ${d.getFullYear()}</div><div class="big">${fmtHd(tot)}</div><div class="muted" style="font-size:12px">${its.length} jour(s)${dn ? " · déjà faites : " + fmtHd(dn) : ""}</div></div>`; }).join("");
+    const item = (x) => `<div class="item"><div class="grow"><b>${dayLbl(x.date)}</b> · ${esc(x.horaires)} <span class="muted">· ${fmtHd(hoursOf(x))}</span>${x.note ? `<div class="muted" style="font-size:12px">${esc(x.note)}</div>` : ""}</div>
+      ${x.date >= t ? badge(daysTo(x.date)) : ""}<button class="link" title="Modifier" data-wedit="${x.id}">✎</button><button class="link x" data-wdel="${x.id}">✕</button></div>`;
+    return `<details class="glass card cc" data-fold="w-${pl.id}" ${(((S.ui || {}).fold || {})["w-" + pl.id] ?? true) ? "open" : ""}><summary><h3 style="display:inline">${esc(pl.name)}</h3><span class="muted" style="float:right">${fmtHd(ds.reduce((a, x) => a + hoursOf(x), 0))} au total</span></summary>
+      <div style="margin-top:12px"><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:12px">${months}</div>
+      <form class="form" data-wadd="${pl.id}"><input name="d" type="date" value="${t}"><input name="h" placeholder="Horaires, ex : 8h30-12h30 + 14h30-19h"><input name="n" placeholder="Note (facultatif)"><button class="btn primary">+ Jour</button></form>
+      <div class="list">${up.slice(0, 8).map(item).join("") || '<p class="muted">Aucun jour à venir</p>'}</div>
+      ${up.length > 8 ? `<details style="margin-top:8px"><summary class="muted">${up.length - 8} autre(s) jour(s) à venir</summary><div class="list" style="margin-top:8px">${up.slice(8).map(item).join("")}</div></details>` : ""}
+      ${past.length ? `<details style="margin-top:8px"><summary class="muted">${past.length} jour(s) passé(s)</summary><div class="list" style="margin-top:8px">${past.reverse().map(item).join("")}</div></details>` : ""}
+      <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="link" data-wren="${pl.id}">Renommer</button><button class="link" style="color:#ff9aa8" data-wpdel="${pl.id}">Supprimer ce lieu</button></div></div></details>`;
+  };
+  $("#main").innerHTML = head("Mon travail", "Tes lieux de travail, tes jours et tes heures") +
+    `<div class="grid" style="margin-bottom:14px"><div class="glass card"><div class="muted">Heures ce mois-ci</div><div class="big">${fmtHd(monthTot)}</div></div>
+     <div class="glass card"><div class="muted">Prochain jour</div>${next ? `<div class="big" style="font-size:22px">${dayLbl(next.date)}</div><div class="muted">${esc((W.places.find((p) => p.id === next.placeId) || {}).name || "")} · ${esc(next.horaires)}</div>` : '<div class="muted">Rien de prévu</div>'}</div></div>
+     <div class="list" style="gap:14px">${W.places.map(placeCard).join("")}
+     <form class="glass card form" id="wpf" style="margin:0"><input name="p" placeholder="Nouveau lieu de travail (ex : Pharmacie du centre)"><button class="btn primary">+ Lieu</button></form></div>
+     <p class="muted" style="font-size:13px">Les jours de travail apparaissent aussi dans Ma semaine et Aujourd'hui.</p>`;
+  const M = $("#main");
+  if (!M._fold) M._fold = true, M.addEventListener("toggle", (e) => { const f = e.target.dataset && e.target.dataset.fold; if (f) { ((S.ui ||= {}).fold ||= {})[f] = e.target.open; save(); } }, true);
+  M.onclick = (e) => { const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
+    if (d.wdel) { W.days = W.days.filter((x) => x.id !== d.wdel); return commit(); }
+    if (d.wpdel) { if (!confirm("Supprimer ce lieu et tous ses jours ?")) return; W.places = W.places.filter((x) => x.id !== d.wpdel); W.days = W.days.filter((x) => x.placeId !== d.wpdel); return commit(); }
+    if (d.wren) { const pl = W.places.find((x) => x.id === d.wren), n = prompt("Nouveau nom", pl.name); if (n && n.trim()) { pl.name = n.trim(); commit(); } return; }
+    if (d.wedit) { const x = W.days.find((y) => y.id === d.wedit);
+      $("#modal-card").innerHTML = `<h3>Modifier le jour</h3><label>Date<input id="wd-d" type="date" value="${x.date}"></label><label>Horaires<input id="wd-h" value="${esc(x.horaires)}"></label><label>Note<input id="wd-n" value="${esc(x.note || "")}"></label>
+        <div class="row" style="justify-content:flex-end"><button class="btn" id="wd-x">Annuler</button><button class="btn primary" id="wd-ok">Enregistrer</button></div>`;
+      $("#modal").hidden = false; $("#wd-x").onclick = closeModal;
+      $("#wd-ok").onclick = () => { x.date = $("#wd-d").value; x.horaires = $("#wd-h").value.trim(); x.note = $("#wd-n").value.trim(); closeModal(); commit(); }; } };
+  M.onsubmit = (e) => { e.preventDefault(); const f = new FormData(e.target), g = (k) => String(f.get(k) || "").trim();
+    if (e.target.id === "wpf" && g("p")) { W.places.push({ id: uid(), name: g("p") }); return commit(); }
+    const pid = e.target.dataset.wadd; if (pid && g("d") && g("h")) { if (!parseH(g("h"))) return toast("Horaires non compris : écris par ex. 8h30-12h30 + 14h-19h");
+      W.days.push({ id: uid(), placeId: pid, date: g("d"), horaires: g("h"), note: g("n") }); commit(); } };
 }
 
 function renderCorps() {
@@ -842,8 +928,8 @@ function renderCorps() {
 
 function render() {
   $("#main").onclick = $("#main").oninput = $("#main").onchange = $("#main").onsubmit = null;
-  document.querySelectorAll("#nav a").forEach((a) => a.classList.toggle("on", a.dataset.k === view));
-  const views = { dashboard: renderDashboard, today: renderToday, week: renderWeek, tasks: renderTasks, year: renderYear, wheel: renderWheel, goals: renderGoals, habits: renderHabits, repas: renderRepas, livres: renderBooks, cours: renderCours, corps: renderCorps };
+  document.querySelectorAll("#nav a, #tabbar a").forEach((a) => a.classList.toggle("on", a.dataset.k === view));
+  const views = { dashboard: renderDashboard, today: renderToday, week: renderWeek, tasks: renderTasks, year: renderYear, wheel: renderWheel, goals: renderGoals, habits: renderHabits, repas: renderRepas, livres: renderBooks, cours: renderCours, corps: renderCorps, travail: renderTravail };
   if (views[view]) views[view](); else if (LISTS[view]) renderList(view); else { view = "dashboard"; renderDashboard(); }
   if (render.last !== view) window.scrollTo(0, 0);
   render.last = view;
